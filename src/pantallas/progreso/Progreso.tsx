@@ -6,6 +6,7 @@ import { Pantalla } from '../../componentes/Pantalla'
 import { useSinCalorias } from '../../db/ajustes'
 import { borrarMedida, guardarMedidas, restaurarMedida, useHistorial, useMedidas } from '../../db/medidas'
 import { avisar } from '../../componentes/Aviso'
+import { Calendario } from './Calendario'
 import { metaAgua, usePerfil } from '../../db/perfil'
 import { gastoEstimado } from '../../logica/diario'
 import { fechaCorta, hoyISO, sumarDias } from '../../logica/fechas'
@@ -114,6 +115,12 @@ export function Progreso({ alAgregar }: { alAgregar: () => void }) {
               <span className="text-[13px] text-tinta-suave">Anota tu peso de vez en cuando para ver la línea. Tus medidas dicen más que el peso.</span>
             )}
           </button>
+        </section>
+
+        <section className="flex flex-col gap-3" aria-label="Tu constancia">
+          <h2 className="font-titulo text-xl font-semibold">Tu constancia</h2>
+          <p className="-mt-1 text-sm text-tinta-suave">Cada día, qué tan cerca estuviste de tu proteína, fibra y agua. Toca un día para verlo.</p>
+          <Calendario metas={{ proteina: perfil.metaProteina, fibra: perfil.metaFibra, aguaMl: metaAgua(perfil) }} />
         </section>
 
         <section className="flex flex-col gap-4" aria-label="Tus comidas">

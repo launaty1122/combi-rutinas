@@ -35,9 +35,23 @@ function saludo(h: number) {
   return 'Buenas noches'
 }
 
-export function Hoy({ abrirAgregar, alCerrarAgregar, alAgregar }: { abrirAgregar: boolean; alCerrarAgregar: () => void; alAgregar: () => void }) {
+export function Hoy({
+  fechaPedida,
+  abrirAgregar,
+  alCerrarAgregar,
+  alAgregar,
+}: {
+  /** #/hoy/AAAA-MM-DD (por ejemplo, desde el calendario de Progreso). */
+  fechaPedida?: string
+  abrirAgregar: boolean
+  alCerrarAgregar: () => void
+  alAgregar: () => void
+}) {
   const hoy = hoyISO()
-  const [fecha, setFecha] = useState(hoy)
+  const valida = fechaPedida && /^\d{4}-\d{2}-\d{2}$/.test(fechaPedida) && fechaPedida <= hoy ? fechaPedida : hoy
+  const [fecha, setFecha] = useState(valida)
+  // Si cambia la dirección (otro día del calendario, o "Hoy" del menú), se muestra ese día.
+  useEffect(() => setFecha(valida), [valida])
   const catalogo = useCatalogo()
   const recetas = useRecetas() ?? []
   const registros = useDiario(fecha)

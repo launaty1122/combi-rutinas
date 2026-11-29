@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { nutrientesVacios } from './nutricion'
 import { codigoValido, mapearBusquedaOFF, mapearOFF } from './openfoodfacts'
-import { cambio, diasEntre, masRicosEn, promedios, serieDe } from './progreso'
+import { cambio, cercaniaMetas, diasEntre, masRicosEn, promedios, semanasDelMes, serieDe } from './progreso'
 import type { Alimento, Medida, RegistroComida } from './tipos'
 
 const m = (fecha: string, tipo: Medida['tipo'], valor: number, id = fecha + tipo + valor): Medida => ({ id, fecha, tipo, valor })
@@ -117,5 +117,26 @@ describe('Open Food Facts', () => {
       ['Zucaritas sabor chocolate', "Kellogg's", 380, '3'],
     ])
     expect(mapearBusquedaOFF(null)).toEqual([])
+  })
+})
+
+describe('calendario de constancia', () => {
+  const metas = { proteina: 100, fibra: 25, aguaMl: 2000 }
+  const dia = (x: Partial<Parameters<typeof cercaniaMetas>[0]>) => ({ fecha: '2026-11-02', conComidas: true, proteina: 0, fibra: 0, kcal: 0, aguaMl: 0, ...x })
+
+  it('un día sin nada anotado queda vacío, no en cero', () => {
+    expect(cercaniaMetas(dia({ conComidas: false }), metas)).toBeNull()
+  })
+
+  it('promedia proteína, fibra y agua, y pasarse no suma de más', () => {
+    expect(cercaniaMetas(dia({ proteina: 200, fibra: 25, aguaMl: 2000 }), metas)).toBe(1)
+    expect(cercaniaMetas(dia({ proteina: 50, fibra: 0, aguaMl: 2000 }), metas)).toBeCloseTo(0.5)
+  })
+
+  it('arma el mes de lunes a domingo', () => {
+    const s = semanasDelMes(2026, 11) // el 1 de noviembre de 2026 es domingo
+    expect(s[0]).toEqual([null, null, null, null, null, null, '2026-11-01'])
+    expect(s.at(-1)?.[0]).toBe('2026-11-30')
+    expect(s.flat().filter(Boolean)).toHaveLength(30)
   })
 })

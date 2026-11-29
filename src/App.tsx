@@ -58,7 +58,7 @@ export default function App() {
   ]
 
   let pantalla
-  if (ruta === 'hoy') pantalla = <Hoy abrirAgregar={abrir === 'comida'} alCerrarAgregar={cerrarAbrir} alAgregar={alAgregar} />
+  if (ruta === 'hoy') pantalla = <Hoy fechaPedida={param} abrirAgregar={abrir === 'comida'} alCerrarAgregar={cerrarAbrir} alAgregar={alAgregar} />
   else if (ruta === 'alacena' && param === 'mercado') pantalla = <Mercado alAgregar={alAgregar} />
   else if (ruta === 'alacena') pantalla = <Alacena abrirAgregar={abrir === 'alacena'} alCerrarAgregar={cerrarAbrir} alAgregar={alAgregar} />
   else if (ruta === 'recetas') pantalla = param ? <Receta id={param} /> : <Recetas alAgregar={alAgregar} />

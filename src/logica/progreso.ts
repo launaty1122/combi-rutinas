@@ -94,3 +94,36 @@ export function masRicosEn(
   const resto = conValor.filter((x) => !x.enCasa)
   return [...casa, ...resto].slice(0, limite)
 }
+
+export interface MetasDia {
+  proteina: number
+  fibra: number
+  aguaMl: number
+}
+
+/**
+ * Qué tan cerca estuviste de tus metas ese día, de 0 a 1: el promedio de proteína, fibra y agua,
+ * cada una contada hasta el 100 % (pasarse no suma más). Las calorías no cuentan: no son una meta.
+ * null si ese día no anotaste nada (no es lo mismo que un mal día).
+ */
+export function cercaniaMetas(d: DiaResumen, metas: MetasDia): number | null {
+  if (!d.conComidas && d.aguaMl === 0) return null
+  const parte = (v: number, meta: number) => (meta > 0 ? Math.min(1, v / meta) : 1)
+  return (parte(d.proteina, metas.proteina) + parte(d.fibra, metas.fibra) + parte(d.aguaMl, metas.aguaMl)) / 3
+}
+
+/**
+ * Las semanas de un mes para el calendario (de lunes a domingo).
+ * Los huecos antes del día 1 y después del último son null.
+ */
+export function semanasDelMes(anio: number, mes: number): (string | null)[][] {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const dias = new Date(anio, mes, 0).getDate() // mes 1-12: el día 0 del siguiente = último de este
+  const huecos = (new Date(anio, mes - 1, 1).getDay() + 6) % 7 // lunes = 0
+  const celdas: (string | null)[] = [...Array(huecos).fill(null)]
+  for (let d = 1; d <= dias; d++) celdas.push(`${anio}-${pad(mes)}-${pad(d)}`)
+  while (celdas.length % 7) celdas.push(null)
+  const semanas: (string | null)[][] = []
+  for (let i = 0; i < celdas.length; i += 7) semanas.push(celdas.slice(i, i + 7))
+  return semanas
+}
