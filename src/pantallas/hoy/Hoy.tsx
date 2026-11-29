@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { avisar } from '../../componentes/Aviso'
+import { PlatoDibujo } from '../../componentes/PlatoDibujo'
+import { consejoPlato, platoDe } from '../../logica/plato'
+import { SugerenciaHoy } from './SugerenciaHoy'
 import { Hoja } from '../../componentes/Hoja'
 import { Icono, Mancha } from '../../componentes/Icono'
 import { SelectorCantidad, useSelectorCantidad } from '../../componentes/SelectorCantidad'
@@ -19,7 +22,7 @@ import { useRecetas } from '../../db/recetas'
 import { MOMENTOS, resumirDia } from '../../logica/diario'
 import { fechaCorta, hoyISO, nombreDia, sumarDias } from '../../logica/fechas'
 import { formatearNumero } from '../../logica/texto'
-import type { MomentoComida, RegistroComida } from '../../logica/tipos'
+import type { Alimento, MomentoComida, RegistroComida } from '../../logica/tipos'
 import { describirCantidad } from '../../logica/unidades'
 import { href } from '../../rutas'
 import { Contador } from '../recetas/CocineEsto'
@@ -59,14 +62,15 @@ export function Hoy({
   const perfil = usePerfil()
   const sinCalorias = useSinCalorias()
   const [agregando, setAgregando] = useState<MomentoComida | null>(null)
+  // Si se abre desde la sugerencia, "Anotar comida" empieza en ese alimento.
+  const [alimentoSugerido, setAlimentoSugerido] = useState<Alimento | undefined>()
   const [editando, setEditando] = useState<RegistroComida | null>(null)
   const [guardando, setGuardando] = useState<MomentoComida | null>(null)
 
   // El "+" del menú abre directamente "Anotar comida" (en la comida que toca según la hora).
   useEffect(() => {
     if (!abrirAgregar) return
-    const h = new Date().getHours()
-    setAgregando(h < 11 ? 'desayuno' : h < 16 ? 'almuerzo' : h < 19 ? 'merienda' : 'cena')
+    setAgregando(momentoPorHora())
     alCerrarAgregar()
   }, [abrirAgregar, alCerrarAgregar])
 
@@ -135,6 +139,20 @@ export function Hoy({
 
         <Agua fecha={fecha} ml={aguaMl} metaMl={metaAgua(perfil)} vasoMl={perfil.vasoMl} />
 
+        {fecha === hoy && (
+          <SugerenciaHoy
+            fecha={fecha}
+            llevas={{ proteina: resumen.total.proteina ?? 0, fibra: resumen.total.fibra ?? 0 }}
+            metas={{ proteina: perfil.metaProteina, fibra: perfil.metaFibra }}
+            catalogo={catalogo}
+            recetas={recetas}
+            alAnotar={(a) => {
+              setAlimentoSugerido(a)
+              setAgregando(momentoPorHora())
+            }}
+          />
+        )}
+
         <section className="flex flex-col gap-3" aria-label="Comidas del día">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="font-titulo text-xl font-semibold">Comidas</h2>
@@ -188,7 +206,17 @@ export function Hoy({
                         </li>
                       ))}
                     </ul>
-                    <div className="flex justify-end gap-3 px-3 pb-1">
+                    <div className="flex items-center gap-3 px-3 pb-1">
+                      {(() => {
+                        const plato = platoDe(del.map((r) => r.item), catalogo.porId, fuentes.recetas)
+                        const consejo = consejoPlato(plato, m.id)
+                        return (
+                          <>
+                            <PlatoDibujo plato={plato} tam={52} />
+                            <span className="min-w-0 flex-1 text-[13px] font-semibold">{consejo ?? ''}</span>
+                          </>
+                        )
+                      })()}
                       <button type="button" onClick={() => setGuardando(m.id)} className="text-[13px] font-bold text-tinta-suave underline underline-offset-2">
                         Guardar como comida
                       </button>
@@ -216,16 +244,25 @@ export function Hoy({
       <BarraNav alAgregar={alAgregar} />
 
 
-      <Hoja abierta={agregando !== null} titulo="Anotar comida" alCerrar={() => setAgregando(null)}>
+      <Hoja
+        abierta={agregando !== null}
+        titulo="Anotar comida"
+        alCerrar={() => {
+          setAgregando(null)
+          setAlimentoSugerido(undefined)
+        }}
+      >
         {agregando && (
           <AgregarComida
-            key={agregando + fecha}
+            key={agregando + fecha + (alimentoSugerido?.id ?? '')}
+            alimentoInicial={alimentoSugerido}
             fecha={fecha}
             momentoInicial={agregando}
             catalogo={catalogo}
             recetas={recetas}
             alTerminar={(texto) => {
               setAgregando(null)
+              setAlimentoSugerido(undefined)
               avisar(texto)
             }}
           />
@@ -420,4 +457,10 @@ function BarraNav({ alAgregar }: { alAgregar: () => void }) {
       )}
     </nav>
   )
+}
+
+/** La comida que toca según la hora (para el "+" y las sugerencias). */
+function momentoPorHora(): MomentoComida {
+  const h = new Date().getHours()
+  return h < 11 ? 'desayuno' : h < 16 ? 'almuerzo' : h < 19 ? 'merienda' : 'cena'
 }

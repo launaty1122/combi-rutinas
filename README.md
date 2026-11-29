@@ -78,7 +78,7 @@ COMIDA APP/
 - **vite-plugin-pwa**: la hace instalable y le permite funcionar sin internet.
 - **Vitest**: pruebas automáticas de los cálculos.
 - **Fuse.js**: búsqueda tolerante a errores ("platano" encuentra "plátano").
-- Letras **Fredoka** y **Figtree**, incluidas en la app para que funcionen sin internet.
+- Letras **Nunito** (títulos) y **Figtree** (texto), incluidas en la app para que funcionen sin internet.
 
 ## Importar recetas (de TikTok, por ejemplo)
 

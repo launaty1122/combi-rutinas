@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@fontsource-variable/fredoka";
+@import "@fontsource-variable/nunito";
 @import "@fontsource-variable/figtree";
 
 /* Modo oscuro: se activa con data-tema="oscuro" en <html>. */
@@ -10,7 +10,7 @@
   Los colores pastel llevan siempre texto oscuro (noche) encima, en claro y en oscuro.
 */
 @theme {
-  --font-titulo: "Fredoka Variable", ui-rounded, system-ui, sans-serif;
+  --font-titulo: "Nunito Variable", ui-rounded, system-ui, sans-serif;
   --font-sans: "Figtree Variable", system-ui, sans-serif;
 
   --color-finca: #165F47;
@@ -158,4 +158,9 @@ dialog.hoja[open]::backdrop {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Nunito se ve más liviana que la letra anterior: los títulos van un punto más gruesos. */
+.font-titulo.font-semibold {
+  font-weight: 700;
 }

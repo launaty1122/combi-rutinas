@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BotonDictado } from '../../componentes/Dictado'
+import { CantidadAlimento } from '../../componentes/CantidadAlimento'
 import { Icono } from '../../componentes/Icono'
-import { SelectorCantidad, useSelectorCantidad } from '../../componentes/SelectorCantidad'
 import { nombreVisible } from '../../datos/alimentos'
 import type { Catalogo } from '../../datos/catalogo'
 import { frecuentes, registrar, useComidasGuardadas } from '../../db/diario'
@@ -26,15 +26,17 @@ interface Props {
   catalogo: Catalogo
   recetas: Receta[]
   alTerminar: (mensaje: string) => void
+  /** Para abrir directo en un alimento (por ejemplo, desde una sugerencia). */
+  alimentoInicial?: Alimento
 }
 
 const botonPrincipal = BOTON_PRINCIPAL
 
 /** Hoja para anotar lo que comiste: buscando, desde una receta, una comida guardada o escribiendo. */
-export function AgregarComida({ fecha, momentoInicial, catalogo, recetas, alTerminar }: Props) {
+export function AgregarComida({ fecha, momentoInicial, catalogo, recetas, alTerminar, alimentoInicial }: Props) {
   const [momento, setMomento] = useState<MomentoComida>(momentoInicial)
   const [pestana, setPestana] = useState<Pestana>('buscar')
-  const [alimento, setAlimento] = useState<Alimento | null>(null)
+  const [alimento, setAlimento] = useState<Alimento | null>(alimentoInicial ?? null)
   const [receta, setReceta] = useState<Receta | null>(null)
   const [creando, setCreando] = useState<string | null>(null)
   const fuentes = { alimentos: catalogo.porId, recetas: new Map(recetas.map((r) => [r.id, r])) }
@@ -67,7 +69,14 @@ export function AgregarComida({ fecha, momentoInicial, catalogo, recetas, alTerm
       </div>
 
       {alimento ? (
-        <CantidadAlimento alimento={alimento} alGuardar={(gramos) => anotar([{ tipo: 'alimento', alimentoId: alimento.id, gramos }])} alVolver={() => setAlimento(null)} />
+        <CantidadAlimento
+          alimento={alimento}
+          etiqueta="¿Cuánto comiste?"
+          textoAgregar="Anotar"
+          textoVolver="Elegir otro"
+          alGuardar={(gramos) => anotar([{ tipo: 'alimento', alimentoId: alimento.id, gramos }])}
+          alVolver={() => setAlimento(null)}
+        />
       ) : receta ? (
         <PorcionesReceta receta={receta} alGuardar={(porciones) => anotar([{ tipo: 'receta', recetaId: receta.id, porciones }])} alVolver={() => setReceta(null)} />
       ) : creando !== null ? (
@@ -116,28 +125,6 @@ export function AgregarComida({ fecha, momentoInicial, catalogo, recetas, alTerm
         </>
       )}
     </div>
-  )
-}
-
-function CantidadAlimento({ alimento, alGuardar, alVolver }: { alimento: Alimento; alGuardar: (g: number) => void; alVolver: () => void }) {
-  const c = useSelectorCantidad(alimento, alimento.porciones[0]?.gramos)
-  return (
-    <form
-      className="flex flex-col gap-5"
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (c.gramos > 0) alGuardar(c.gramos)
-      }}
-    >
-      <p className="font-titulo text-xl font-semibold">{nombreVisible(alimento)}</p>
-      <SelectorCantidad alimento={alimento} estado={c} etiqueta="¿Cuánto comiste?" />
-      <button type="submit" disabled={c.gramos <= 0} className={botonPrincipal}>
-        Anotar
-      </button>
-      <button type="button" onClick={alVolver} className="h-11 font-bold text-tinta-suave">
-        Elegir otro
-      </button>
-    </form>
   )
 }
 
