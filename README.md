@@ -88,7 +88,7 @@ En **Recetas → Importar** está el botón **"Copiar instrucciones para IA"**. 
 
 Tus datos viven **solo en el celular**. En **Más → Backup → Exportar** se descarga un archivo `.json` con todo: alacena, recetas, alimentos propios y ajustes. Guárdalo en Drive o mándatelo por correo. Para recuperarlo: **Más → Backup → Importar** (reemplaza lo que haya en la app).
 
-## Recordatorios de agua: qué se puede y qué no
+## Recordatorios de comida y agua: qué se puede y qué no
 
 Combi Rutinas es una web app sin servidor (todo vive en el celular). Siendo honestos, así quedan las opciones en Android:
 
@@ -99,7 +99,9 @@ Combi Rutinas es una web app sin servidor (todo vive en el celular). Siendo hone
 | Periodic Background Sync. | A veces | ❌ Chrome decide cuándo correrlo (como mucho cada ~12 h y según cuánto uses la app). No sirve para "cada 2 horas". |
 | Notificaciones push (como WhatsApp). | Sí | ⏸️ Necesitan un servidor que las envíe. Hay opciones gratuitas (por ejemplo Cloudflare Workers con un horario, o la app **ntfy**), pero agregan un servicio externo. Lo dejamos para después. |
 
-**Mientras tanto, lo más confiable y gratis:** una alarma o recordatorio repetido en el reloj del celular o en Google Calendar ("Toma agua 💧", cada 2 horas de 9 a 21). Al tocarla, abres Combi Rutinas y anotas el vaso con el botón **+**.
+| **Calendario del celular**: en Más → Mis horarios, el botón "Agregar a mi calendario" crea un archivo con un aviso diario por cada comida y por cada vaso de agua. | Sí: avisa el calendario. | ✅ Hecho |
+
+Lo recomendado es guardarlos en un calendario aparte, "Combi Rutinas", para poder ocultarlo o borrarlo completo. Además, Hoy muestra la franja de cada comida y, si una pasó sin nada anotado, un recordatorio amable. El interruptor "Hoy tomé la pastilla" marca los días de poco apetito: cambia la sugerencia (primero lo fácil de comer), el plato deja de pedir cosas y el día queda marcado en el calendario de Progreso.
 
 ## De dónde salen los valores nutricionales
 

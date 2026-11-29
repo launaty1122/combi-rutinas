@@ -22,6 +22,7 @@ export function SugerenciaHoy({
   metas,
   catalogo,
   recetas,
+  pocoApetito,
   alAnotar,
 }: {
   fecha: string
@@ -29,6 +30,7 @@ export function SugerenciaHoy({
   metas: { proteina: number; fibra: number }
   catalogo: Catalogo
   recetas: Receta[]
+  pocoApetito: boolean
   alAnotar: (a: Alimento) => void
 }) {
   const alacena = useAlacena()
@@ -37,8 +39,8 @@ export function SugerenciaHoy({
   const hora = new Date().getHours()
 
   const s = useMemo(
-    () => (alacena ? sugerir({ llevas, metas, hora, alacena, basicos, recetas, alimentos: catalogo.porId }) : null),
-    [alacena, basicos, recetas, catalogo, llevas, metas, hora],
+    () => (alacena ? sugerir({ llevas, metas, hora, pocoApetito, alacena, basicos, recetas, alimentos: catalogo.porId }) : null),
+    [alacena, basicos, recetas, catalogo, llevas, metas, hora, pocoApetito],
   )
   if (!s || cerrada === fecha) return null
 
@@ -46,7 +48,7 @@ export function SugerenciaHoy({
     <section aria-label="Una idea para hoy" className="flex flex-col gap-3 rounded-[26px] bg-verde-claro p-4 text-noche">
       <div className="flex items-start gap-2">
         <p className="flex-1 text-sm">
-          Hoy te faltan unos <strong>{formatearNumero(s.falta, 0)} g de {NOMBRE[s.nutriente]}</strong>. Con lo que tienes en casa:
+          {pocoApetito ? 'Sin hambre, algo fácil. ' : ''}Hoy te faltan unos <strong>{formatearNumero(s.falta, 0)} g de {NOMBRE[s.nutriente]}</strong>. Con lo que tienes en casa:
         </p>
         <button
           type="button"

@@ -16,6 +16,7 @@ import { CrearAlimento } from './alacena/CrearAlimento'
 import { SeccionBackup } from './mas/Backup'
 import { EditarCategorias } from './mas/Categorias'
 import { FormularioMetas } from './mas/Metas'
+import { SeccionRutina } from './mas/Rutina'
 
 type HojaAbierta = null | 'basico' | 'metas' | 'categorias' | 'alimento'
 
@@ -68,6 +69,8 @@ export function Mas({ tema, setTema, alAgregar }: { tema: Tema; setTema: (t: Tem
             ))}
           </div>
         </section>
+
+        <SeccionRutina />
 
         <section className="flex flex-col gap-3">
           <h2 className="font-titulo text-xl font-semibold">Apariencia</h2>

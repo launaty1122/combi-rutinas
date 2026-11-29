@@ -45,9 +45,13 @@ export function platoDe(items: ItemComida[], alimentos: Map<string, Alimento>, r
   }
 }
 
-/** Una frase amable sobre lo que le falta al plato (solo para almuerzo y cena). null si está bien. */
-export function consejoPlato(p: Plato, momento: MomentoComida): string | null {
+/**
+ * Una frase amable sobre lo que le falta al plato (solo para almuerzo y cena).
+ * En un día de poco apetito no se pide nada: cualquier cosa cuenta.
+ */
+export function consejoPlato(p: Plato, momento: MomentoComida, pocoApetito = false): string | null {
   if (momento !== 'almuerzo' && momento !== 'cena') return null
+  if (pocoApetito) return 'Hoy cualquier cosa cuenta'
   const falta: string[] = []
   if (p.vegetal < 0.5) falta.push('verdura o fruta')
   if (p.proteina < 0.5) falta.push('proteína')
@@ -77,6 +81,8 @@ interface DatosSugerencia {
   metas: { proteina: number; fibra: number }
   /** Hora del día (0–23): antes de la tarde todavía hay tiempo, no se sugiere nada. */
   hora: number
+  /** Día con pastilla: se sugiere antes, primero proteína y primero lo fácil de comer (batidos). */
+  pocoApetito?: boolean
   alacena: ItemAlacena[]
   basicos: Set<string>
   recetas: Receta[]
@@ -87,21 +93,28 @@ interface DatosSugerencia {
  * Si a esta hora vas lejos de tu fibra o tu proteína, propone UNA receta que puedes hacer ya
  * y UN alimento que tienes en casa que la aporten. Solo con lo que tienes: nada que comprar.
  */
+const facil = (r: Receta) => (r.etiquetas.includes('batido:sin-hambre') ? 2 : r.etiquetas.includes('tipo:batido') ? 1 : 0)
+
 export function sugerir(d: DatosSugerencia): Sugerencia | null {
-  if (d.hora < 15) return null
+  if (d.hora < (d.pocoApetito ? 11 : 15)) return null
   const avance = (n: NutrienteSugerencia) => (d.metas[n] > 0 ? d.llevas[n] / d.metas[n] : 1)
-  // Primero la fibra: es la que más ayuda a equilibrar.
-  const nutriente = (['fibra', 'proteina'] as const).filter((n) => avance(n) < 0.7).sort((a, b) => avance(a) - avance(b))[0]
+  // Normalmente primero la fibra (la que más equilibra); sin apetito, primero la proteína.
+  const orden = d.pocoApetito ? (['proteina', 'fibra'] as const) : (['fibra', 'proteina'] as const)
+  const nutriente = d.pocoApetito
+    ? orden.find((n) => avance(n) < 0.7)
+    : orden.filter((n) => avance(n) < 0.7).sort((a, b) => avance(a) - avance(b))[0]
   if (!nutriente) return null
   const falta = Math.round(d.metas[nutriente] - d.llevas[nutriente])
   // Algo que aporte de verdad: al menos un 15 % de lo que falta (y un mínimo razonable).
-  const minimo = Math.max(nutriente === 'fibra' ? 2 : 8, falta * 0.15)
+  // Sin apetito, algo pequeño también vale.
+  const minimo = d.pocoApetito ? (nutriente === 'fibra' ? 1 : 4) : Math.max(nutriente === 'fibra' ? 2 : 8, falta * 0.15)
 
   const receta = d.recetas
     .filter((r) => calcularDisponibilidad(r.ingredientes, d.alacena, d.basicos).completa)
     .map((r) => ({ receta: r, aporte: nutricionReceta(r, d.alimentos).porPorcion[nutriente] ?? 0 }))
     .filter((x) => x.aporte >= minimo)
-    .sort((a, b) => b.aporte - a.aporte)[0]
+    // Sin apetito, primero lo que se toma fácil (batidos "para días sin hambre").
+    .sort((a, b) => (d.pocoApetito ? facil(b.receta) - facil(a.receta) : 0) || b.aporte - a.aporte)[0]
 
   const enCasa = [...new Set(d.alacena.filter((i) => i.gramos > 0).map((i) => i.alimentoId))]
   const alimento = enCasa

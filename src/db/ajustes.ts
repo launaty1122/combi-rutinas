@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
+import { RUTINA_POR_DEFECTO, type Rutina } from '../logica/rutina'
 import { db } from './db'
 
 /**
@@ -47,4 +48,30 @@ export function useSinCalorias(): boolean {
 
 export function useDiasAvisoVence(): number {
   return useLiveQuery(() => leerAjuste('diasAvisoVence', DIAS_AVISO_VENCE_POR_DEFECTO), [], DIAS_AVISO_VENCE_POR_DEFECTO)
+}
+
+// ——— Rutina (franjas de comida y recordatorios) ———
+
+export function useRutina(): Rutina {
+  const r = useLiveQuery(() => leerAjuste<Rutina>('rutina', RUTINA_POR_DEFECTO), [], RUTINA_POR_DEFECTO)
+  // Por si una versión anterior guardó la rutina sin algún campo.
+  return useMemo(() => ({ ...RUTINA_POR_DEFECTO, ...r, agua: { ...RUTINA_POR_DEFECTO.agua, ...r.agua } }), [r])
+}
+
+export async function guardarRutina(r: Rutina): Promise<void> {
+  await guardarAjuste('rutina', r)
+}
+
+// ——— Días con pastilla (poco apetito) ———
+
+export function useDiasPastilla(): Set<string> {
+  const lista = useLiveQuery(() => leerAjuste<string[]>('diasPastilla', []), [], [] as string[])
+  return useMemo(() => new Set(lista), [lista])
+}
+
+export async function alternarDiaPastilla(fecha: string): Promise<void> {
+  const actual = new Set(await leerAjuste<string[]>('diasPastilla', []))
+  if (actual.has(fecha)) actual.delete(fecha)
+  else actual.add(fecha)
+  await guardarAjuste('diasPastilla', [...actual].sort())
 }

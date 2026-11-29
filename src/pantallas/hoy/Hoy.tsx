@@ -7,7 +7,8 @@ import { Hoja } from '../../componentes/Hoja'
 import { Icono, Mancha } from '../../componentes/Icono'
 import { SelectorCantidad, useSelectorCantidad } from '../../componentes/SelectorCantidad'
 import { useCatalogo } from '../../datos/catalogo'
-import { useSinCalorias } from '../../db/ajustes'
+import { alternarDiaPastilla, useDiasPastilla, useRutina, useSinCalorias } from '../../db/ajustes'
+import { comidaPendiente, horaCorta, momentoAhora } from '../../logica/rutina'
 import {
   actualizarRegistro,
   borrarRegistro,
@@ -61,6 +62,9 @@ export function Hoy({
   const agua = useAgua(fecha)
   const perfil = usePerfil()
   const sinCalorias = useSinCalorias()
+  const rutina = useRutina()
+  const pastilla = useDiasPastilla().has(fecha)
+  const momentoPorHora = () => momentoAhora(rutina.franjas)
   const [agregando, setAgregando] = useState<MomentoComida | null>(null)
   // Si se abre desde la sugerencia, "Anotar comida" empieza en ese alimento.
   const [alimentoSugerido, setAlimentoSugerido] = useState<Alimento | undefined>()
@@ -91,6 +95,8 @@ export function Hoy({
   const recordarAgua = fecha === hoy && ahora.getHours() >= 9 && ahora.getHours() < 22 && horasSinAgua > 2 && aguaMl < esperadoAhora
 
   const vacio = registros !== undefined && registros.length === 0
+  // Solo hoy: la comida cuya franja ya pasó sin nada anotado (un recordatorio amable).
+  const pendiente = fecha === hoy && registros ? comidaPendiente(rutina.franjas, new Set(registros.map((r) => r.momento))) : null
 
   return (
     <div className="fondo-hoy relative flex min-h-dvh flex-col overflow-x-clip bg-fondo">
@@ -129,6 +135,25 @@ export function Hoy({
       </header>
 
       <main className="relative flex flex-1 flex-col gap-6 rounded-t-hoja bg-hoja px-4 pt-5 pb-32 text-tinta">
+        <div className="flex flex-col gap-1.5">
+          <button
+            type="button"
+            aria-pressed={pastilla}
+            onClick={() => alternarDiaPastilla(fecha)}
+            className={`flex min-h-11 items-center gap-2 self-start rounded-full px-4 text-sm font-bold transition-colors duration-150 ${
+              pastilla ? 'bg-lila text-noche' : 'bg-pista'
+            }`}
+          >
+            <span className={`flex size-5 items-center justify-center rounded-full border-2 ${pastilla ? 'border-noche bg-noche text-crema' : 'border-tinta-suave/50'}`}>
+              {pastilla && <Icono nombre="check" tam={12} />}
+            </span>
+            {fecha === hoy ? 'Hoy tomé la pastilla' : 'Ese día tomé la pastilla'}
+          </button>
+          {pastilla && (
+            <p className="px-1 text-[13px] text-tinta-suave">Día de poco apetito: comer poquito y seguido está bien. Cualquier cosa cuenta.</p>
+          )}
+        </div>
+
         <ResumenDelDia resumen={resumen} aguaMl={aguaMl} perfil={perfil} sinCalorias={sinCalorias} />
 
         {recordarAgua && (
@@ -146,6 +171,7 @@ export function Hoy({
             metas={{ proteina: perfil.metaProteina, fibra: perfil.metaFibra }}
             catalogo={catalogo}
             recetas={recetas}
+            pocoApetito={pastilla}
             alAnotar={(a) => {
               setAlimentoSugerido(a)
               setAgregando(momentoPorHora())
@@ -174,11 +200,15 @@ export function Hoy({
             const del = (registros ?? []).filter((r) => r.momento === m.id)
             if (m.id === 'otro' && del.length === 0) return null
             const prot = resumen.porMomento.get(m.id)?.proteina
+            const franja = rutina.franjas.find((f) => f.momento === m.id)
             return (
               <div key={m.id} className="rounded-[26px] bg-tarjeta p-2">
                 <div className="flex items-center gap-2 py-1 pr-1 pl-3">
                   <span className="size-3 rounded-full" style={{ background: m.color }} aria-hidden="true" />
-                  <h3 className="flex-1 font-titulo text-lg font-semibold">{m.nombre}</h3>
+                  <h3 className="flex flex-1 items-baseline gap-2 font-titulo text-lg font-semibold">
+                    {m.nombre}
+                    {franja && <span className="font-sans text-xs font-semibold text-tinta-suave">{horaCorta(franja.inicio)}–{horaCorta(franja.fin)} h</span>}
+                  </h3>
                   {prot != null && <span className="text-sm font-bold text-tinta-suave tabular-nums">{formatearNumero(prot, 0)} g prot.</span>}
                   <button
                     type="button"
@@ -209,7 +239,7 @@ export function Hoy({
                     <div className="flex items-center gap-3 px-3 pb-1">
                       {(() => {
                         const plato = platoDe(del.map((r) => r.item), catalogo.porId, fuentes.recetas)
-                        const consejo = consejoPlato(plato, m.id)
+                        const consejo = consejoPlato(plato, m.id, pastilla)
                         return (
                           <>
                             <PlatoDibujo plato={plato} tam={52} />
@@ -222,6 +252,15 @@ export function Hoy({
                       </button>
                     </div>
                   </>
+                ) : pendiente === m.id ? (
+                  <div className="mx-1 mb-1 flex items-center gap-3 rounded-[20px] bg-crema px-3 py-2.5 dark:bg-noche/40">
+                    <p className="min-w-0 flex-1 text-[13px]">
+                      {pastilla ? '¿Picamos algo? Un batido o un puñado de maní ya cuenta.' : `¿Ya ${m.id === 'merienda' ? 'merendaste' : 'comiste'}? Si se te pasó, algo pequeño también cuenta.`}
+                    </p>
+                    <button type="button" onClick={() => setAgregando(m.id)} className="h-10 shrink-0 rounded-full bg-limon-verde px-4 text-sm font-bold text-noche">
+                      Anotar
+                    </button>
+                  </div>
                 ) : (
                   <button
                     type="button"
@@ -459,8 +498,3 @@ function BarraNav({ alAgregar }: { alAgregar: () => void }) {
   )
 }
 
-/** La comida que toca según la hora (para el "+" y las sugerencias). */
-function momentoPorHora(): MomentoComida {
-  const h = new Date().getHours()
-  return h < 11 ? 'desayuno' : h < 16 ? 'almuerzo' : h < 19 ? 'merienda' : 'cena'
-}

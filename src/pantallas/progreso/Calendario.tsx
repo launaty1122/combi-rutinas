@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Icono } from '../../componentes/Icono'
+import { useDiasPastilla } from '../../db/ajustes'
 import { useHistorial } from '../../db/medidas'
 import { hoyISO } from '../../logica/fechas'
 import { cercaniaMetas, diasEntre, semanasDelMes, type MetasDia } from '../../logica/progreso'
@@ -23,6 +24,7 @@ export function Calendario({ metas }: { metas: MetasDia }) {
   const desde = dias[0]
   const hasta = dias.at(-1) as string
   const historial = useHistorial(desde, hasta)
+  const pastilla = useDiasPastilla()
 
   const cercania = useMemo(() => {
     const m = new Map<string, number>()
@@ -72,16 +74,17 @@ export function Calendario({ metas }: { metas: MetasDia }) {
           const c = cercania.get(f)
           const futuro = f > hoy
           const numero = Number(f.slice(8))
-          const estado = c === undefined ? 'sin registro' : `${Math.round(c * 100)} % de tus metas`
+          const estado = (c === undefined ? 'sin registro' : `${Math.round(c * 100)} % de tus metas`) + (pastilla.has(f) ? ', día con pastilla' : '')
           const fondo = c === undefined ? undefined : `color-mix(in srgb, var(--principal) ${tono(c)}%, transparent)`
           const contenido = (
             <span
-              className={`flex aspect-square items-center justify-center rounded-full text-sm font-bold tabular-nums ${
+              className={`relative flex aspect-square items-center justify-center rounded-full text-sm font-bold tabular-nums ${
                 c !== undefined && tono(c) >= 65 ? 'text-crema dark:text-noche' : ''
               } ${f === hoy ? 'ring-2 ring-tinta ring-offset-2 ring-offset-tarjeta' : ''} ${futuro ? 'text-tinta-suave/50' : ''}`}
               style={{ background: fondo }}
             >
               {numero}
+              {pastilla.has(f) && <span className="absolute bottom-0.5 size-1.5 rounded-full bg-chili dark:bg-rosa-claro" aria-hidden="true" />}
             </span>
           )
           return futuro ? (
@@ -108,6 +111,11 @@ export function Calendario({ metas }: { metas: MetasDia }) {
           Cerca
         </span>
       </div>
+      {[...pastilla].some((f) => f >= desde && f <= hasta) && (
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-tinta-suave">
+          <span className="size-1.5 rounded-full bg-chili dark:bg-rosa-claro" aria-hidden="true" /> Días con pastilla
+        </p>
+      )}
     </div>
   )
 }

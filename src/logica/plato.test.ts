@@ -94,3 +94,32 @@ describe('sugerencia con lo que hay en casa', () => {
     expect(sugerir({ ...base, llevas: { proteina: 95, fibra: 24 }, alacena: [{ id: '1', alimentoId: 'avena', gramos: 500 }] })).toBeNull()
   })
 })
+
+describe('día con pastilla (poco apetito)', () => {
+  const sinHambre: Receta = { ...batido, id: 'cacao', nombre: 'Batido para días sin hambre', etiquetas: ['tipo:batido', 'batido:sin-hambre'] }
+  const omelete: Receta = { ...batido, id: 'omelete', nombre: 'Omelete', ingredientes: [{ alimentoId: 'pollo', gramos: 100, texto: '' }], etiquetas: [] }
+  const alacena = [
+    { id: '1', alimentoId: 'avena', gramos: 500 },
+    { id: '2', alimentoId: 'banano', gramos: 300 },
+    { id: '3', alimentoId: 'pollo', gramos: 300 },
+  ]
+
+  it('no le pide nada al plato', () => {
+    expect(consejoPlato({ vegetal: 0, proteina: 0, carbohidrato: 1 }, 'almuerzo', true)).toBe('Hoy cualquier cosa cuenta')
+  })
+
+  it('sugiere desde el mediodía, primero proteína y primero lo fácil de tomar', () => {
+    const s = sugerir({
+      metas: { proteina: 100, fibra: 25 },
+      llevas: { proteina: 10, fibra: 2 },
+      hora: 12,
+      pocoApetito: true,
+      basicos: new Set(),
+      recetas: [omelete, sinHambre],
+      alimentos,
+      alacena,
+    })
+    expect(s?.nutriente).toBe('proteina')
+    expect(s?.receta?.receta.id).toBe('cacao') // aporta menos que el omelete, pero se toma sin hambre
+  })
+})

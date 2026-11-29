@@ -6,8 +6,8 @@ import { cantidadSegura } from './unidades'
 export const MOMENTOS: { id: MomentoComida; nombre: string; color: string }[] = [
   { id: 'desayuno', nombre: 'Desayuno', color: '#F9DE7A' },
   { id: 'almuerzo', nombre: 'Almuerzo', color: '#AED140' },
-  { id: 'cena', nombre: 'Cena', color: '#C9C2F7' },
   { id: 'merienda', nombre: 'Merienda', color: '#F7A8BC' },
+  { id: 'cena', nombre: 'Cena', color: '#C9C2F7' },
   { id: 'otro', nombre: 'Sin categoría', color: '#E6E3D8' },
 ]
 
