@@ -202,7 +202,7 @@ export function Mercado({ alAgregar }: { alAgregar: () => void }) {
           </div>
           {planeadas.length === 0 ? (
             <p className="text-sm text-tinta-suave">
-              En cada receta toca "Planear para el mercado" y aquí te digo qué te falta para hacerlas.
+              En cada receta toca "Agregar al mercado" y lo que te falta pasa a la lista.
             </p>
           ) : (
             <ul className="flex flex-wrap gap-2">

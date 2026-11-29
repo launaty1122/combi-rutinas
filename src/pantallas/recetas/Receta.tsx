@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Hoja } from '../../componentes/Hoja'
 import { SelectorEtiquetas } from '../../componentes/SelectorEtiquetas'
 import type { GrupoEtiquetas } from '../../datos/etiquetas'
@@ -18,7 +18,7 @@ import { describirCantidad, formatearGramos } from '../../logica/unidades'
 import { href } from '../../rutas'
 import { CocineEsto, Contador } from './CocineEsto'
 import { EditorReceta } from './EditorReceta'
-import { planearReceta, quitarPlaneada, usePlaneadas } from '../../db/mercado'
+import { agregarRecetaAlMercado, deshacerRecetaEnMercado, usePlaneadas, type DeshacerReceta } from '../../db/mercado'
 import { completarReceta, NUTRIENTES_INFO } from './datos'
 
 export function Receta({ id }: { id: string }) {
@@ -56,6 +56,13 @@ function DetalleReceta({ receta }: { receta: TReceta }) {
   const [corrigiendo, setCorrigiendo] = useState(false)
   const [editando, setEditando] = useState(false)
   const [notas, setNotas] = useState(receta.notas ?? '')
+  const [agregando, setAgregando] = useState(false)
+  const [aviso, setAviso] = useState<{ texto: string; deshacer: DeshacerReceta } | null>(null)
+  useEffect(() => {
+    if (!aviso) return
+    const t = setTimeout(() => setAviso(null), 5000)
+    return () => clearTimeout(t)
+  }, [aviso])
 
   const ingredientes = escalarIngredientes(receta, porciones)
   const factor = factorPorciones(receta.porciones, porciones)
@@ -220,16 +227,34 @@ function DetalleReceta({ receta }: { receta: TReceta }) {
           <div className="flex flex-wrap items-center gap-2 rounded-[22px] bg-tarjeta px-4 py-3">
             <p className="min-w-0 flex-1 text-sm">
               {planeada
-                ? `En tu semana (${planeada.porciones} porc.): lo que falta aparece en el Mercado.`
-                : 'Agrégala a tu semana y te digo en el Mercado qué te falta comprar.'}
+                ? `Está en "Cocinaré esta semana" del mercado (${planeada.porciones} porc.).`
+                : datos.disponibilidad.faltantes === 1
+                  ? 'Te falta 1 ingrediente. Lo paso a tu lista del mercado.'
+                  : `Te faltan ${datos.disponibilidad.faltantes} ingredientes. Los paso a tu lista del mercado.`}
             </p>
-            <button
-              type="button"
-              onClick={() => (planeada && planeada.porciones === porciones ? quitarPlaneada(receta.id) : planearReceta(receta.id, porciones))}
-              className={`h-11 shrink-0 rounded-full px-4 text-sm font-bold ${planeada && planeada.porciones === porciones ? 'bg-pista' : 'bg-noche text-crema dark:bg-limon-verde dark:text-noche'}`}
-            >
-              {planeada ? (planeada.porciones === porciones ? 'Quitar' : `Cambiar a ${porciones} porc.`) : 'Planear para el mercado'}
-            </button>
+            {planeada && planeada.porciones === porciones ? (
+              <a href="#/alacena/mercado" className="flex h-11 shrink-0 items-center rounded-full bg-pista px-4 text-sm font-bold">
+                Ver lista
+              </a>
+            ) : (
+              <button
+                type="button"
+                disabled={agregando}
+                onClick={async () => {
+                  setAgregando(true)
+                  const r = await agregarRecetaAlMercado(receta.id, porciones)
+                  setAgregando(false)
+                  setAviso({
+                    texto: r.lineas === 0 ? 'Ya tienes todo en la alacena o en la lista' : r.lineas === 1 ? 'Agregué 1 cosa al mercado' : `Agregué ${r.lineas} cosas al mercado`,
+                    deshacer: r.deshacer,
+                  })
+                }}
+                className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-noche px-4 text-sm font-bold text-crema transition-transform duration-150 ease-out active:scale-[0.97] disabled:opacity-50 dark:bg-limon-verde dark:text-noche"
+              >
+                <Icono nombre="carrito" tam={18} />
+                {planeada ? `Cambiar a ${porciones} porc.` : 'Agregar al mercado'}
+              </button>
+            )}
           </div>
         ) : null}
 
@@ -263,6 +288,27 @@ function DetalleReceta({ receta }: { receta: TReceta }) {
           {receta.fuente && <p className="text-xs text-tinta-suave">Fuente: {receta.fuente}</p>}
         </section>
       </main>
+
+      {aviso && (
+        <div
+          role="status"
+          className="aviso-entra fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-md items-center justify-between gap-3 rounded-full bg-noche py-2 pr-2 pl-5 text-crema shadow-lg dark:bg-crema dark:text-noche"
+        >
+          <span className="text-sm font-semibold">{aviso.texto}</span>
+          {aviso.deshacer.creados.length + aviso.deshacer.antes.length > 0 && (
+            <button
+              type="button"
+              onClick={async () => {
+                await deshacerRecetaEnMercado(aviso.deshacer)
+                setAviso(null)
+              }}
+              className="h-10 shrink-0 rounded-full bg-limon-verde px-4 text-sm font-bold text-noche"
+            >
+              Deshacer
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="fixed inset-x-4 bottom-4 z-20 mx-auto flex h-[68px] max-w-md items-center gap-2 rounded-full bg-nav px-2 text-nav-icono shadow-[0_10px_30px_rgba(16,37,30,0.25)]">
         <Contador valor={porciones} alCambiar={setPorciones} oscuro />

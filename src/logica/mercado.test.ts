@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   clavePrecio,
+  fusionarConLista,
   formatearPrecio,
   leerPrecio,
   precioSugerido,
@@ -125,5 +126,31 @@ describe('terminar la compra', () => {
       { clave: 'huevo', precio: 18, gramos: 600, fecha: '2026-11-27' },
       { clave: 'otro:jabon', precio: 4.5, gramos: undefined, fecha: '2026-11-27' },
     ])
+  })
+})
+
+describe('receta → lista del mercado', () => {
+  const recetas = new Map([
+    ['r1', receta('r1', 'Empanadas', 1, [['platano', 400], ['queso', 100], ['sal', 2]])],
+    ['r2', receta('r2', 'Patacones', 1, [['platano', 300]])],
+  ])
+  const datos = { alacena: [{ id: 'a', alimentoId: 'queso', gramos: 30 }], basicos: new Set(['sal']), recetas, minimos: {}, acabados: [] }
+
+  it('pasa lo que falta y suma en la misma línea si el alimento ya está en la lista', () => {
+    // Primera receta: la lista está vacía.
+    const lista1: ItemMercado[] = []
+    const s1 = sugerirCompras({ ...datos, planeadas: [{ recetaId: 'r1', porciones: 1 }], lista: lista1 })
+    expect(fusionarConLista(s1, lista1)).toEqual({ sumar: [], nuevos: [{ alimentoId: 'platano', gramos: 400 }, { alimentoId: 'queso', gramos: 70 }] })
+
+    // Segunda receta con plátano: suma a la línea que ya está, no crea otra.
+    const lista2 = [item({ id: 'p', alimentoId: 'platano', gramos: 400 }), item({ id: 'q', alimentoId: 'queso', gramos: 70 })]
+    const s2 = sugerirCompras({ ...datos, planeadas: [{ recetaId: 'r1', porciones: 1 }, { recetaId: 'r2', porciones: 1 }], lista: lista2 })
+    expect(fusionarConLista(s2, lista2)).toEqual({ sumar: [{ id: 'p', gramos: 700 }], nuevos: [] })
+  })
+
+  it('si ya está marcado en el carrito, crea una línea nueva', () => {
+    const lista = [item({ id: 'p', alimentoId: 'platano', gramos: 400, comprado: true })]
+    const s = sugerirCompras({ ...datos, planeadas: [{ recetaId: 'r2', porciones: 1 }], lista: [] })
+    expect(fusionarConLista(s, lista).nuevos).toEqual([{ alimentoId: 'platano', gramos: 300 }])
   })
 })

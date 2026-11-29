@@ -3,6 +3,7 @@ import { Icono } from '../../componentes/Icono'
 import { nombreVisible } from '../../datos/alimentos'
 import type { Catalogo } from '../../datos/catalogo'
 import { reemplazarAlacena } from '../../db/alacena'
+import { quitarPlaneada } from '../../db/mercado'
 import { descontarDeAlacena } from '../../logica/alacena'
 import { escalarIngredientes } from '../../logica/escalar'
 import type { ItemAlacena, Receta } from '../../logica/tipos'
@@ -76,6 +77,8 @@ export function CocineEsto({ receta, porcionesIniciales, alacena, basicos, catal
         onClick={async () => {
           setGuardando(true)
           await reemplazarAlacena(nueva)
+          // Ya la cocinaste: sale de "Cocinaré esta semana" para que el Mercado no te la vuelva a pedir.
+          await quitarPlaneada(receta.id)
           setGuardando(false)
           setPaso('listo')
         }}

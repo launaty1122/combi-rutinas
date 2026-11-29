@@ -162,3 +162,22 @@ export function terminarCompra(lista: ItemMercado[], hoy: string): ResultadoComp
     terminados: comprados.map((i) => i.id),
   }
 }
+
+/**
+ * Pasa a la lista lo que falta para las recetas: si el alimento ya está en la lista (sin comprar),
+ * suma a esa línea; si no, crea una nueva. Así dos recetas con arroz dan una sola línea de arroz.
+ */
+export function fusionarConLista(
+  sugerencias: Sugerencia[],
+  lista: ItemMercado[],
+): { sumar: { id: string; gramos: number }[]; nuevos: { alimentoId: string; gramos: number }[] } {
+  const sumar: { id: string; gramos: number }[] = []
+  const nuevos: { alimentoId: string; gramos: number }[] = []
+  for (const s of sugerencias) {
+    if (s.motivo !== 'receta' || s.gramos <= 0) continue
+    const linea = lista.find((i) => i.tipo === 'alimento' && i.alimentoId === s.alimentoId && !i.comprado)
+    if (linea) sumar.push({ id: linea.id, gramos: cantidadSegura(linea.gramos ?? 0) + s.gramos })
+    else nuevos.push({ alimentoId: s.alimentoId, gramos: s.gramos })
+  }
+  return { sumar, nuevos }
+}

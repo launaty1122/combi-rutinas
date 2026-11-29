@@ -1,8 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { hoyISO } from '../logica/fechas'
-import { terminarCompra, type RecetaPlaneada } from '../logica/mercado'
+import { fusionarConLista, sugerirCompras, terminarCompra, type RecetaPlaneada } from '../logica/mercado'
 import type { ItemMercado, PrecioGuardado } from '../logica/tipos'
-import { guardarAjuste, leerAjuste } from './ajustes'
+import { BASICOS_POR_DEFECTO, guardarAjuste, leerAjuste } from './ajustes'
 import { db, nuevoId } from './db'
 
 export function useMercado(): ItemMercado[] | undefined {
@@ -94,4 +94,57 @@ export async function marcarAcabados(ids: string[]): Promise<void> {
 export async function olvidarAcabado(id: string): Promise<void> {
   const actual = await leerAjuste<string[]>('acabados', [])
   await guardarAjuste('acabados', actual.filter((x) => x !== id))
+}
+
+// ——— Receta → lista del mercado ———
+
+export interface DeshacerReceta {
+  planeadas: RecetaPlaneada[]
+  creados: string[]
+  antes: { id: string; gramos: number }[]
+}
+
+/**
+ * "Agregar al mercado" desde una receta: la deja en "Cocinaré esta semana" y pasa a la lista lo que falta
+ * (sumando todas las recetas de la semana y restando lo que hay en la alacena y en la lista).
+ */
+export async function agregarRecetaAlMercado(recetaId: string, porciones: number): Promise<{ lineas: number; deshacer: DeshacerReceta }> {
+  return db.transaction('rw', [db.mercado, db.ajustes, db.alacena, db.recetas], async () => {
+    const planeadasAntes = await leerAjuste<RecetaPlaneada[]>('recetasPlaneadas', [])
+    await planearReceta(recetaId, porciones)
+    const [alacena, lista, recetas, planeadas, basicos] = await Promise.all([
+      db.alacena.toArray(),
+      db.mercado.toArray(),
+      db.recetas.toArray(),
+      leerAjuste<RecetaPlaneada[]>('recetasPlaneadas', []),
+      leerAjuste<string[]>('basicos', BASICOS_POR_DEFECTO),
+    ])
+    const sugerencias = sugerirCompras({
+      alacena,
+      basicos: new Set(basicos),
+      planeadas,
+      recetas: new Map(recetas.map((r) => [r.id, r])),
+      minimos: {},
+      acabados: [],
+      lista,
+    })
+    const { sumar, nuevos } = fusionarConLista(sugerencias, lista)
+    const antes = sumar.map((s) => ({ id: s.id, gramos: lista.find((i) => i.id === s.id)?.gramos ?? 0 }))
+    for (const s of sumar) await db.mercado.update(s.id, { gramos: s.gramos })
+    const creados: string[] = []
+    for (const n of nuevos) {
+      const id = nuevoId('m-')
+      creados.push(id)
+      await db.mercado.add({ id, tipo: 'alimento', alimentoId: n.alimentoId, gramos: n.gramos, motivo: 'receta', comprado: false, creado: new Date().toISOString() })
+    }
+    return { lineas: sumar.length + nuevos.length, deshacer: { planeadas: planeadasAntes, creados, antes } }
+  })
+}
+
+export async function deshacerRecetaEnMercado(d: DeshacerReceta): Promise<void> {
+  await db.transaction('rw', [db.mercado, db.ajustes], async () => {
+    await db.mercado.bulkDelete(d.creados)
+    for (const a of d.antes) await db.mercado.update(a.id, { gramos: a.gramos })
+    await guardarAjuste('recetasPlaneadas', d.planeadas)
+  })
 }
