@@ -15,8 +15,15 @@ export async function guardarMedidas(fecha: string, valores: Partial<Record<Tipo
   return nuevas.length
 }
 
-export async function borrarMedida(id: string): Promise<void> {
+/** Borra una medida y la devuelve (para "Deshacer"). */
+export async function borrarMedida(id: string): Promise<Medida | undefined> {
+  const m = await db.medidas.get(id)
   await db.medidas.delete(id)
+  return m
+}
+
+export async function restaurarMedida(m: Medida): Promise<void> {
+  await db.medidas.put(m)
 }
 
 /** Diario y agua entre dos fechas (para las gráficas de progreso). */

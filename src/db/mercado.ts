@@ -26,6 +26,11 @@ export async function borrarDelMercado(id: string): Promise<void> {
   await db.mercado.delete(id)
 }
 
+/** Para "Deshacer": vuelve a poner una línea que se quitó. */
+export async function restaurarEnMercado(item: ItemMercado): Promise<void> {
+  await db.mercado.put(item)
+}
+
 export async function alternarComprado(id: string): Promise<void> {
   const i = await db.mercado.get(id)
   if (i) await db.mercado.update(id, { comprado: !i.comprado })

@@ -3,6 +3,7 @@ import { nombreVisible } from '../../datos/alimentos'
 import type { Alimento } from '../../logica/tipos'
 import { hoyISO } from '../../logica/fechas'
 import { aGramos, enPorciones, formatearGramos } from '../../logica/unidades'
+import { BOTON_PRINCIPAL } from '../../componentes/estilos'
 
 export interface DatosItem {
   gramos: number
@@ -117,7 +118,7 @@ export function FormularioItem({ alimento, inicial, textoGuardar, alGuardar, ext
       <button
         type="submit"
         disabled={!valido}
-        className="h-14 rounded-full bg-limon-verde font-titulo text-lg font-semibold text-noche transition-transform duration-150 ease-out active:scale-[0.97] disabled:opacity-45"
+        className={BOTON_PRINCIPAL}
       >
         {textoGuardar}
       </button>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { avisar } from '../../componentes/Aviso'
 import { Hoja } from '../../componentes/Hoja'
 import { Icono, Mancha } from '../../componentes/Icono'
 import { Pantalla } from '../../componentes/Pantalla'
@@ -15,6 +16,7 @@ import { BuscarAlimento } from './BuscarAlimento'
 import { CrearAlimento } from './CrearAlimento'
 import { PestanasAlacena } from './Pestanas'
 import { FormularioItem, type DatosItem } from './FormularioItem'
+import { BOTON_PRINCIPAL } from '../../componentes/estilos'
 
 type Orden = 'nombre' | 'categoria' | 'vencimiento'
 
@@ -25,7 +27,7 @@ interface Fila {
   dias: number | null
 }
 
-export function Alacena({ abrirAgregar, alCerrarAgregar }: { abrirAgregar: boolean; alCerrarAgregar: () => void }) {
+export function Alacena({ abrirAgregar, alCerrarAgregar, alAgregar }: { abrirAgregar: boolean; alCerrarAgregar: () => void; alAgregar: () => void }) {
   const catalogo = useCatalogo()
   const alacena = useAlacena()
   const basicos = useBasicos()
@@ -37,9 +39,8 @@ export function Alacena({ abrirAgregar, alCerrarAgregar }: { abrirAgregar: boole
   const [hojaAgregar, setHojaAgregar] = useState(false)
   const [creando, setCreando] = useState<string | null>(null)
   const [editando, setEditando] = useState<Fila | null>(null)
-  const [aviso, setAviso] = useState<{ texto: string; deshacer?: ItemAlacena } | null>(null)
 
-  // El botón "+" del menú abre directamente "Agregar a la alacena".
+  // "Agregar a la alacena" del menú rápido abre directamente la hoja.
   useEffect(() => {
     if (abrirAgregar) {
       setHojaAgregar(true)
@@ -47,12 +48,6 @@ export function Alacena({ abrirAgregar, alCerrarAgregar }: { abrirAgregar: boole
     }
   }, [abrirAgregar, alCerrarAgregar])
 
-  // El aviso se va solo después de unos segundos.
-  useEffect(() => {
-    if (!aviso) return
-    const t = setTimeout(() => setAviso(null), 5000)
-    return () => clearTimeout(t)
-  }, [aviso])
 
   const filas: Fila[] = useMemo(() => {
     if (!alacena) return []
@@ -91,7 +86,7 @@ export function Alacena({ abrirAgregar, alCerrarAgregar }: { abrirAgregar: boole
     await agregarAlAlacena({ alimentoId: a.id, gramos: d.gramos, compradoEl: d.compradoEl, venceEl: d.venceEl })
     if (d.basico !== basicos.has(a.id)) await alternarBasico(a.id)
     cerrarAgregar()
-    setAviso({ texto: `Agregaste ${nombreVisible(a).toLowerCase()}` })
+    avisar(`Agregaste ${nombreVisible(a).toLowerCase()}`)
   }
 
   async function guardarEdicion(f: Fila, d: DatosItem) {
@@ -103,13 +98,13 @@ export function Alacena({ abrirAgregar, alCerrarAgregar }: { abrirAgregar: boole
   async function quitar(f: Fila) {
     await borrarItem(f.item.id)
     setEditando(null)
-    setAviso({ texto: `Quitaste ${f.nombre.toLowerCase()}`, deshacer: f.item })
+    avisar(`Quitaste ${f.nombre.toLowerCase()}`, () => restaurarItem(f.item))
   }
 
   async function ajustar(f: Fila, signo: 1 | -1) {
     const paso = f.alimento.porciones[0]?.gramos ?? 50
     const borrado = await ajustarRapido(f.item.id, signo * paso)
-    if (borrado) setAviso({ texto: `Se acabó: ${f.nombre.toLowerCase()}`, deshacer: borrado })
+    if (borrado) avisar(`Se acabó: ${f.nombre.toLowerCase()}`, () => restaurarItem(borrado))
   }
 
   const cargando = alacena === undefined
@@ -119,7 +114,7 @@ export function Alacena({ abrirAgregar, alCerrarAgregar }: { abrirAgregar: boole
       ruta="alacena"
       titulo="Alacena"
       subtitulo={cargando ? ' ' : filas.length === 1 ? '1 cosa en casa' : `${filas.length} cosas en casa`}
-      alAgregar={() => setHojaAgregar(true)}
+      alAgregar={alAgregar}
       cabecera={<PestanasAlacena activa="casa" />}
       accion={
         <button
@@ -271,26 +266,6 @@ export function Alacena({ abrirAgregar, alCerrarAgregar }: { abrirAgregar: boole
         )}
       </Hoja>
 
-      {aviso && (
-        <div
-          role="status"
-          className="aviso-entra fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-md items-center justify-between gap-3 rounded-full bg-noche py-2 pr-2 pl-5 text-crema shadow-lg dark:bg-crema dark:text-noche"
-        >
-          <span className="text-sm font-semibold">{aviso.texto}</span>
-          {aviso.deshacer && (
-            <button
-              type="button"
-              onClick={async () => {
-                await restaurarItem(aviso.deshacer as ItemAlacena)
-                setAviso(null)
-              }}
-              className="h-10 rounded-full bg-limon-verde px-4 text-sm font-bold text-noche"
-            >
-              Deshacer
-            </button>
-          )}
-        </div>
-      )}
     </Pantalla>
   )
 }
@@ -373,7 +348,7 @@ function Vacia({ alAgregar }: { alAgregar: () => void }) {
       <button
         type="button"
         onClick={alAgregar}
-        className="h-14 rounded-full bg-limon-verde px-7 font-titulo text-lg font-semibold text-noche transition-transform duration-150 ease-out active:scale-[0.97]"
+        className={`${BOTON_PRINCIPAL} px-7`}
       >
         Agregar lo que compré
       </button>

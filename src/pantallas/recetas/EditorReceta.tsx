@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { avisar } from '../../componentes/Aviso'
+import { CantidadAlimento } from '../../componentes/CantidadAlimento'
+import { BOTON_PRINCIPAL as botonPrincipal } from '../../componentes/estilos'
 import { Icono } from '../../componentes/Icono'
-import { SelectorCantidad, useSelectorCantidad } from '../../componentes/SelectorCantidad'
 import { SelectorEtiquetas } from '../../componentes/SelectorEtiquetas'
 import { nombreVisible } from '../../datos/alimentos'
 import type { Catalogo } from '../../datos/catalogo'
@@ -10,12 +12,9 @@ import { borrarReceta, guardarReceta } from '../../db/recetas'
 import { nutricionReceta } from '../../logica/nutricion'
 import { formatearNumero } from '../../logica/texto'
 import type { Alimento, IngredienteReceta, Receta } from '../../logica/tipos'
-import { formatearGramos, nombrePorcion } from '../../logica/unidades'
 import { BuscarAlimento } from '../alacena/BuscarAlimento'
 import { Contador } from './CocineEsto'
 
-const botonPrincipal =
-  'h-14 rounded-full bg-limon-verde font-titulo text-lg font-semibold text-noche transition-transform duration-150 ease-out active:scale-[0.97] disabled:opacity-45'
 const campo = 'rounded-2xl bg-pista px-4 text-base font-medium outline-none focus-visible:ring-3 focus-visible:ring-limon'
 
 /**
@@ -44,7 +43,6 @@ export function EditorReceta({
   // Sub-pantallas: buscar un ingrediente, poner su cantidad, o editar uno existente.
   const [buscando, setBuscando] = useState(false)
   const [cantidadDe, setCantidadDe] = useState<{ alimento: Alimento; indice: number | null } | null>(null)
-  const [confirmarBorrado, setConfirmarBorrado] = useState(false)
 
   const borrador: Pick<Receta, 'ingredientes' | 'porciones'> = { ingredientes, porciones }
   const nut = nutricionReceta(borrador, catalogo.porId).porPorcion
@@ -71,10 +69,14 @@ export function EditorReceta({
   if (cantidadDe) {
     const previo = cantidadDe.indice !== null ? ingredientes[cantidadDe.indice] : undefined
     return (
-      <CantidadIngrediente
+      <CantidadAlimento
         alimento={cantidadDe.alimento}
         gramosIniciales={previo?.gramos}
-        alGuardar={(ing) => {
+        etiqueta="¿Cuánto lleva la receta completa?"
+        textoAgregar="Agregar a la receta"
+        textoVolver="Volver a la receta"
+        alGuardar={(gramos, texto) => {
+          const ing: IngredienteReceta = { alimentoId: cantidadDe.alimento.id, gramos, texto }
           setIngredientes((lista) =>
             cantidadDe.indice === null ? [...lista, ing] : lista.map((x, k) => (k === cantidadDe.indice ? ing : x)),
           )
@@ -243,80 +245,20 @@ export function EditorReceta({
       </button>
       {!valido && <p className="-mt-3 text-center text-xs text-tinta-suave">Ponle un nombre y al menos un ingrediente.</p>}
 
-      {inicial &&
-        (confirmarBorrado ? (
-          <div role="alertdialog" aria-label="Confirmar borrado" className="flex flex-col gap-3 rounded-[22px] bg-rosa-claro p-4 text-noche">
-            <p className="text-sm">
-              ¿Borrar <strong>{inicial.nombre}</strong>? No se puede deshacer (salvo con un backup). Lo que ya anotaste en tu diario no se borra.
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setConfirmarBorrado(false)} className="h-11 rounded-full bg-crema font-bold">
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  await borrarReceta(inicial.id)
-                  alTerminar(null)
-                }}
-                className="h-11 rounded-full bg-noche font-bold text-crema"
-              >
-                Borrar
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setConfirmarBorrado(true)}
-            className="flex h-12 items-center justify-center gap-2 rounded-full font-bold text-chili dark:text-rosa-claro"
-          >
-            <Icono nombre="basura" tam={20} /> Borrar receta
-          </button>
-        ))}
+      {inicial && (
+        <button
+          type="button"
+          onClick={async () => {
+            const deshacer = await borrarReceta(inicial.id)
+            alTerminar(null)
+            avisar(`Borraste ${inicial.nombre.toLowerCase()}`, deshacer)
+          }}
+          className="flex h-12 items-center justify-center gap-2 rounded-full font-bold text-chili dark:text-rosa-claro"
+        >
+          <Icono nombre="basura" tam={20} /> Borrar receta
+        </button>
+      )}
     </form>
   )
 }
 
-/** Cantidad de un ingrediente con las mismas unidades de toda la app; el texto se arma solo ("2 huevos"). */
-function CantidadIngrediente({
-  alimento,
-  gramosIniciales,
-  alGuardar,
-  alQuitar,
-  alVolver,
-}: {
-  alimento: Alimento
-  gramosIniciales?: number
-  alGuardar: (ing: IngredienteReceta) => void
-  alQuitar?: () => void
-  alVolver: () => void
-}) {
-  // Igual que al anotar comida: si es nuevo, empieza en 1 porción ("1 huevo", "1 taza").
-  const c = useSelectorCantidad(alimento, gramosIniciales ?? alimento.porciones[0]?.gramos)
-  const numero = Number(c.texto.replace(',', '.'))
-  const texto = c.porcion && numero > 0 ? nombrePorcion(c.porcion.nombre, numero) : formatearGramos(c.gramos, alimento.liquido)
-  return (
-    <form
-      className="flex flex-col gap-5"
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (c.gramos > 0) alGuardar({ alimentoId: alimento.id, gramos: c.gramos, texto })
-      }}
-    >
-      <p className="font-titulo text-xl font-semibold">{nombreVisible(alimento)}</p>
-      <SelectorCantidad alimento={alimento} estado={c} etiqueta="¿Cuánto lleva la receta completa?" />
-      <button type="submit" disabled={c.gramos <= 0} className={botonPrincipal}>
-        {alQuitar ? 'Guardar' : 'Agregar a la receta'}
-      </button>
-      {alQuitar && (
-        <button type="button" onClick={alQuitar} className="flex h-12 items-center justify-center gap-2 rounded-full font-bold text-chili dark:text-rosa-claro">
-          <Icono nombre="basura" tam={20} /> Quitar ingrediente
-        </button>
-      )}
-      <button type="button" onClick={alVolver} className="h-11 font-bold text-tinta-suave">
-        Volver a la receta
-      </button>
-    </form>
-  )
-}

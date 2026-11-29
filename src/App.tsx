@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Aviso, avisar } from './componentes/Aviso'
 import { Hoja } from './componentes/Hoja'
 import { Icono, type NombreIcono } from './componentes/Icono'
-import { agregarAgua } from './db/diario'
+import { agregarAgua, deshacerAgua } from './db/diario'
 import { usePerfil } from './db/perfil'
 import { sembrarRecetas } from './db/recetas'
 import { hoyISO } from './logica/fechas'
@@ -30,15 +31,8 @@ export default function App() {
   // Botón "+" del menú: abre un menú rápido (comida, agua, alacena, mercado).
   const [menuRapido, setMenuRapido] = useState(false)
   const [abrir, setAbrir] = useState<Destino>(null)
-  const [aviso, setAviso] = useState<string | null>(null)
   const alAgregar = useCallback(() => setMenuRapido(true), [])
   const cerrarAbrir = useCallback(() => setAbrir(null), [])
-
-  useEffect(() => {
-    if (!aviso) return
-    const t = setTimeout(() => setAviso(null), 3000)
-    return () => clearTimeout(t)
-  }, [aviso])
 
   const ir = (hash: string, destino: Destino) => {
     setMenuRapido(false)
@@ -56,7 +50,7 @@ export default function App() {
       accion: async () => {
         await agregarAgua(hoyISO(), perfil.vasoMl)
         setMenuRapido(false)
-        setAviso(`+${perfil.vasoMl} ml de agua`)
+        avisar(`+${perfil.vasoMl} ml de agua`, () => deshacerAgua(hoyISO()))
       },
     },
     { icono: 'alacena', titulo: 'Agregar a la alacena', texto: 'Lo que compraste', color: '#F9DE7A', accion: () => ir('#/alacena', 'alacena') },
@@ -66,7 +60,7 @@ export default function App() {
   let pantalla
   if (ruta === 'hoy') pantalla = <Hoy abrirAgregar={abrir === 'comida'} alCerrarAgregar={cerrarAbrir} alAgregar={alAgregar} />
   else if (ruta === 'alacena' && param === 'mercado') pantalla = <Mercado alAgregar={alAgregar} />
-  else if (ruta === 'alacena') pantalla = <Alacena abrirAgregar={abrir === 'alacena'} alCerrarAgregar={cerrarAbrir} />
+  else if (ruta === 'alacena') pantalla = <Alacena abrirAgregar={abrir === 'alacena'} alCerrarAgregar={cerrarAbrir} alAgregar={alAgregar} />
   else if (ruta === 'recetas') pantalla = param ? <Receta id={param} /> : <Recetas alAgregar={alAgregar} />
   else if (ruta === 'mas') pantalla = <Mas tema={tema} setTema={setTema} alAgregar={alAgregar} />
   else pantalla = <Progreso alAgregar={alAgregar} />
@@ -96,11 +90,7 @@ export default function App() {
           ))}
         </ul>
       </Hoja>
-      {aviso && (
-        <div role="status" className="aviso-entra fixed inset-x-4 bottom-24 z-30 mx-auto max-w-md rounded-full bg-noche px-5 py-3 text-sm font-semibold text-crema dark:bg-crema dark:text-noche">
-          {aviso}
-        </div>
-      )}
+      <Aviso />
     </>
   )
 }

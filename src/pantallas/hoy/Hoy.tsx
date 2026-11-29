@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { avisar } from '../../componentes/Aviso'
 import { Hoja } from '../../componentes/Hoja'
 import { Icono, Mancha } from '../../componentes/Icono'
 import { SelectorCantidad, useSelectorCantidad } from '../../componentes/SelectorCantidad'
@@ -25,6 +26,7 @@ import { Contador } from '../recetas/CocineEsto'
 import { AgregarComida } from './AgregarComida'
 import { Agua } from './Agua'
 import { ResumenDelDia } from './Resumen'
+import { BOTON_PRINCIPAL } from '../../componentes/estilos'
 
 /** Saludo según la hora, sin presión. */
 function saludo(h: number) {
@@ -45,7 +47,6 @@ export function Hoy({ abrirAgregar, alCerrarAgregar, alAgregar }: { abrirAgregar
   const [agregando, setAgregando] = useState<MomentoComida | null>(null)
   const [editando, setEditando] = useState<RegistroComida | null>(null)
   const [guardando, setGuardando] = useState<MomentoComida | null>(null)
-  const [aviso, setAviso] = useState<{ texto: string; deshacer?: RegistroComida } | null>(null)
 
   // El "+" del menú abre directamente "Anotar comida" (en la comida que toca según la hora).
   useEffect(() => {
@@ -55,11 +56,6 @@ export function Hoy({ abrirAgregar, alCerrarAgregar, alAgregar }: { abrirAgregar
     alCerrarAgregar()
   }, [abrirAgregar, alCerrarAgregar])
 
-  useEffect(() => {
-    if (!aviso) return
-    const t = setTimeout(() => setAviso(null), 5000)
-    return () => clearTimeout(t)
-  }, [aviso])
 
   const resumen = useMemo(() => resumirDia(registros ?? []), [registros])
   const aguaMl = agua.reduce((s, a) => s + a.ml, 0)
@@ -133,7 +129,7 @@ export function Hoy({ abrirAgregar, alCerrarAgregar, alAgregar }: { abrirAgregar
                 type="button"
                 onClick={async () => {
                   const n = await repetir(sumarDias(fecha, -1), fecha)
-                  setAviso({ texto: n ? `Copié ${n} cosas del día anterior` : 'El día anterior está vacío' })
+                  avisar(n ? `Copié ${n} cosas del día anterior` : 'El día anterior está vacío')
                 }}
                 className="text-sm font-bold underline underline-offset-2"
               >
@@ -189,7 +185,7 @@ export function Hoy({ abrirAgregar, alCerrarAgregar, alAgregar }: { abrirAgregar
                     type="button"
                     onClick={async () => {
                       const n = await repetir(sumarDias(fecha, -1), fecha, m.id)
-                      setAviso({ texto: n ? `Repetí el ${m.nombre.toLowerCase()} de ayer` : `Ayer no hubo ${m.nombre.toLowerCase()} anotado` })
+                      avisar(n ? `Repetí el ${m.nombre.toLowerCase()} de ayer` : `Ayer no hubo ${m.nombre.toLowerCase()} anotado`)
                     }}
                     className="px-3 pb-2 text-left text-[13px] text-tinta-suave"
                   >
@@ -205,26 +201,6 @@ export function Hoy({ abrirAgregar, alCerrarAgregar, alAgregar }: { abrirAgregar
 
       <BarraNav alAgregar={alAgregar} />
 
-      {aviso && (
-        <div
-          role="status"
-          className="aviso-entra fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-md items-center justify-between gap-3 rounded-full bg-noche py-2 pr-2 pl-5 text-crema shadow-lg dark:bg-crema dark:text-noche"
-        >
-          <span className="py-1.5 text-sm font-semibold">{aviso.texto}</span>
-          {aviso.deshacer && (
-            <button
-              type="button"
-              onClick={async () => {
-                await restaurarRegistro(aviso.deshacer as RegistroComida)
-                setAviso(null)
-              }}
-              className="h-10 rounded-full bg-limon-verde px-4 text-sm font-bold text-noche"
-            >
-              Deshacer
-            </button>
-          )}
-        </div>
-      )}
 
       <Hoja abierta={agregando !== null} titulo="Anotar comida" alCerrar={() => setAgregando(null)}>
         {agregando && (
@@ -236,7 +212,7 @@ export function Hoy({ abrirAgregar, alCerrarAgregar, alAgregar }: { abrirAgregar
             recetas={recetas}
             alTerminar={(texto) => {
               setAgregando(null)
-              setAviso({ texto })
+              avisar(texto)
             }}
           />
         )}
@@ -255,7 +231,7 @@ export function Hoy({ abrirAgregar, alCerrarAgregar, alAgregar }: { abrirAgregar
             alBorrar={async () => {
               const r = await borrarRegistro(editando.id)
               setEditando(null)
-              setAviso({ texto: `Quitaste ${editando.nombre.toLowerCase()}`, deshacer: r })
+              if (r) avisar(`Quitaste ${editando.nombre.toLowerCase()}`, () => restaurarRegistro(r))
             }}
           />
         )}
@@ -271,7 +247,7 @@ export function Hoy({ abrirAgregar, alCerrarAgregar, alAgregar }: { abrirAgregar
                 (registros ?? []).filter((r) => r.momento === guardando).map((r) => r.item),
               )
               setGuardando(null)
-              setAviso({ texto: `Guardada: "${nombre}"` })
+              avisar(`Guardada: "${nombre}"`)
             }}
           />
         )}
@@ -322,7 +298,7 @@ function EditarRegistro({
       ) : r.item.tipo === 'receta' ? (
         <EditarPorciones porciones={r.item.porciones} alGuardar={(p) => alGuardar({ momento, item: { ...(r.item as { tipo: 'receta'; recetaId: string; porciones: number }), porciones: p } })} />
       ) : (
-        <button type="button" onClick={() => alGuardar({ momento })} className="h-14 rounded-full bg-limon-verde font-bold text-noche">
+        <button type="button" onClick={() => alGuardar({ momento })} className={BOTON_PRINCIPAL}>
           Guardar
         </button>
       )}
@@ -342,7 +318,7 @@ function EditarCantidad({ alimento, gramos, alGuardar }: { alimento: import('../
         type="button"
         disabled={c.gramos <= 0}
         onClick={() => alGuardar(c.gramos)}
-        className="h-14 rounded-full bg-limon-verde font-titulo text-lg font-semibold text-noche disabled:opacity-45"
+        className={BOTON_PRINCIPAL}
       >
         Guardar cambios
       </button>
@@ -358,7 +334,7 @@ function EditarPorciones({ porciones, alGuardar }: { porciones: number; alGuarda
         <span className="font-bold">Porciones</span>
         <Contador valor={p} alCambiar={setP} />
       </div>
-      <button type="button" onClick={() => alGuardar(p)} className="h-14 rounded-full bg-limon-verde font-titulo text-lg font-semibold text-noche">
+      <button type="button" onClick={() => alGuardar(p)} className={BOTON_PRINCIPAL}>
         Guardar cambios
       </button>
     </div>
@@ -383,7 +359,7 @@ function GuardarComida({ sugerido, alGuardar }: { sugerido: string; alGuardar: (
         aria-label="Nombre de la comida"
         className="h-12 rounded-2xl bg-pista px-4 text-base font-medium outline-none focus-visible:ring-3 focus-visible:ring-limon"
       />
-      <button type="submit" className="h-14 rounded-full bg-limon-verde font-titulo text-lg font-semibold text-noche">
+      <button type="submit" className={BOTON_PRINCIPAL}>
         Guardar
       </button>
     </form>

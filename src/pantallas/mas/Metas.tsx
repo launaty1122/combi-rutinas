@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { guardarPerfil, metaAgua, type Actividad, type Perfil } from '../../db/perfil'
 import { formatearNumero } from '../../logica/texto'
+import { BOTON_PRINCIPAL } from '../../componentes/estilos'
 
 const ACTIVIDADES: { id: Actividad; nombre: string }[] = [
   { id: 'sedentaria', nombre: 'Sedentaria' },
@@ -86,7 +87,7 @@ export function FormularioMetas({ perfil, alGuardar }: { perfil: Perfil; alGuard
       <button
         type="submit"
         disabled={!valido}
-        className="h-14 rounded-full bg-limon-verde font-titulo text-lg font-semibold text-noche disabled:opacity-45"
+        className={BOTON_PRINCIPAL}
       >
         Guardar
       </button>

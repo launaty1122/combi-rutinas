@@ -3,6 +3,7 @@ import { SelectorCantidad, useSelectorCantidad } from '../../componentes/Selecto
 import { nombreVisible } from '../../datos/alimentos'
 import { leerPrecio, precioSugerido } from '../../logica/mercado'
 import type { Alimento, PrecioGuardado, SeccionOtros } from '../../logica/tipos'
+import { BOTON_PRINCIPAL } from '../../componentes/estilos'
 
 export const SECCIONES_OTROS: { id: SeccionOtros; nombre: string; color: string }[] = [
   { id: 'aseo', nombre: 'Aseo personal', color: '#9BD0EC' },
@@ -30,8 +31,7 @@ function CampoPrecio({ valor, alCambiar, ayuda }: { valor: string; alCambiar: (v
   )
 }
 
-const botonGuardar =
-  'h-14 rounded-full bg-limon-verde font-titulo text-lg font-semibold text-noche transition-transform duration-150 ease-out active:scale-[0.97] disabled:opacity-45'
+const botonGuardar = BOTON_PRINCIPAL
 
 /** Comida para el mercado: cantidad + precio (sugiere el último que pagaste). */
 export function FormularioMercadoAlimento({

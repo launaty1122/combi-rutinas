@@ -4,7 +4,8 @@ import { Hoja } from '../../componentes/Hoja'
 import { Icono, Mancha } from '../../componentes/Icono'
 import { Pantalla } from '../../componentes/Pantalla'
 import { useSinCalorias } from '../../db/ajustes'
-import { borrarMedida, guardarMedidas, useHistorial, useMedidas } from '../../db/medidas'
+import { borrarMedida, guardarMedidas, restaurarMedida, useHistorial, useMedidas } from '../../db/medidas'
+import { avisar } from '../../componentes/Aviso'
 import { metaAgua, usePerfil } from '../../db/perfil'
 import { gastoEstimado } from '../../logica/diario'
 import { fechaCorta, hoyISO, sumarDias } from '../../logica/fechas'
@@ -13,6 +14,7 @@ import { cambio, diasEntre, MEDIDAS, promedios, serieDe } from '../../logica/pro
 import { formatearNumero } from '../../logica/texto'
 import type { TipoMedida } from '../../logica/tipos'
 import { BuscadorNutriente } from './BuscadorNutriente'
+import { BOTON_PRINCIPAL } from '../../componentes/estilos'
 
 const COLOR_MEDIDA: Record<TipoMedida, string> = {
   cintura: '#C9C2F7',
@@ -222,7 +224,7 @@ function AnotarMedidas({ alGuardar }: { alGuardar: () => void }) {
           </label>
         ))}
       </div>
-      <button type="submit" disabled={listos === 0} className="h-14 rounded-full bg-limon-verde font-titulo text-lg font-semibold text-noche disabled:opacity-45">
+      <button type="submit" disabled={listos === 0} className={BOTON_PRINCIPAL}>
         Guardar
       </button>
     </form>
@@ -243,14 +245,17 @@ function DetalleMedida({ tipo, medidas, alAnotar }: { tipo: TipoMedida; medidas:
               <span className="font-bold tabular-nums">
                 {formatearNumero(m.valor, 1)} {info.unidad}
               </span>
-              <button type="button" onClick={() => borrarMedida(m.id)} aria-label={`Borrar medida del ${fechaCorta(m.fecha)}`} className="flex size-10 items-center justify-center rounded-full text-tinta-suave">
+              <button type="button" onClick={async () => {
+                  const borrada = await borrarMedida(m.id)
+                  if (borrada) avisar(`Borraste la medida del ${fechaCorta(m.fecha)}`, () => restaurarMedida(borrada))
+                }} aria-label={`Borrar medida del ${fechaCorta(m.fecha)}`} className="flex size-10 items-center justify-center rounded-full text-tinta-suave">
                 <Icono nombre="basura" tam={18} />
               </button>
             </li>
           ))}
         </ul>
       )}
-      <button type="button" onClick={alAnotar} className="h-12 rounded-full bg-limon-verde font-bold text-noche">
+      <button type="button" onClick={alAnotar} className={BOTON_PRINCIPAL}>
         Anotar medidas
       </button>
     </div>

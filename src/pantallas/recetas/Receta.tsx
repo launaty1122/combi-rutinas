@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { avisar } from '../../componentes/Aviso'
 import { Hoja } from '../../componentes/Hoja'
 import { SelectorEtiquetas } from '../../componentes/SelectorEtiquetas'
 import type { GrupoEtiquetas } from '../../datos/etiquetas'
@@ -18,8 +19,9 @@ import { describirCantidad, formatearGramos } from '../../logica/unidades'
 import { href } from '../../rutas'
 import { CocineEsto, Contador } from './CocineEsto'
 import { EditorReceta } from './EditorReceta'
-import { agregarRecetaAlMercado, deshacerRecetaEnMercado, usePlaneadas, type DeshacerReceta } from '../../db/mercado'
+import { agregarRecetaAlMercado, deshacerRecetaEnMercado, usePlaneadas } from '../../db/mercado'
 import { completarReceta, NUTRIENTES_INFO } from './datos'
+import { BOTON_PRINCIPAL } from '../../componentes/estilos'
 
 export function Receta({ id }: { id: string }) {
   const receta = useReceta(id)
@@ -57,12 +59,6 @@ function DetalleReceta({ receta }: { receta: TReceta }) {
   const [editando, setEditando] = useState(false)
   const [notas, setNotas] = useState(receta.notas ?? '')
   const [agregando, setAgregando] = useState(false)
-  const [aviso, setAviso] = useState<{ texto: string; deshacer: DeshacerReceta } | null>(null)
-  useEffect(() => {
-    if (!aviso) return
-    const t = setTimeout(() => setAviso(null), 5000)
-    return () => clearTimeout(t)
-  }, [aviso])
 
   const ingredientes = escalarIngredientes(receta, porciones)
   const factor = factorPorciones(receta.porciones, porciones)
@@ -244,10 +240,8 @@ function DetalleReceta({ receta }: { receta: TReceta }) {
                   setAgregando(true)
                   const r = await agregarRecetaAlMercado(receta.id, porciones)
                   setAgregando(false)
-                  setAviso({
-                    texto: r.lineas === 0 ? 'Ya tienes todo en la alacena o en la lista' : r.lineas === 1 ? 'Agregué 1 cosa al mercado' : `Agregué ${r.lineas} cosas al mercado`,
-                    deshacer: r.deshacer,
-                  })
+                  if (r.lineas === 0) avisar('Ya tienes todo en la alacena o en la lista')
+                  else avisar(r.lineas === 1 ? 'Agregué 1 cosa al mercado' : `Agregué ${r.lineas} cosas al mercado`, () => deshacerRecetaEnMercado(r.deshacer))
                 }}
                 className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-noche px-4 text-sm font-bold text-crema transition-transform duration-150 ease-out active:scale-[0.97] disabled:opacity-50 dark:bg-limon-verde dark:text-noche"
               >
@@ -289,33 +283,13 @@ function DetalleReceta({ receta }: { receta: TReceta }) {
         </section>
       </main>
 
-      {aviso && (
-        <div
-          role="status"
-          className="aviso-entra fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-md items-center justify-between gap-3 rounded-full bg-noche py-2 pr-2 pl-5 text-crema shadow-lg dark:bg-crema dark:text-noche"
-        >
-          <span className="text-sm font-semibold">{aviso.texto}</span>
-          {aviso.deshacer.creados.length + aviso.deshacer.antes.length > 0 && (
-            <button
-              type="button"
-              onClick={async () => {
-                await deshacerRecetaEnMercado(aviso.deshacer)
-                setAviso(null)
-              }}
-              className="h-10 shrink-0 rounded-full bg-limon-verde px-4 text-sm font-bold text-noche"
-            >
-              Deshacer
-            </button>
-          )}
-        </div>
-      )}
 
       <div className="fixed inset-x-4 bottom-4 z-20 mx-auto flex h-[68px] max-w-md items-center gap-2 rounded-full bg-nav px-2 text-nav-icono shadow-[0_10px_30px_rgba(16,37,30,0.25)]">
         <Contador valor={porciones} alCambiar={setPorciones} oscuro />
         <button
           type="button"
           onClick={() => setCocinando(true)}
-          className="h-[52px] flex-1 rounded-full bg-limon-verde font-titulo text-lg font-semibold text-noche transition-transform duration-150 ease-out active:scale-[0.97]"
+          className={`${BOTON_PRINCIPAL} flex-1`}
         >
           Cociné esto
         </button>
@@ -404,7 +378,7 @@ function CorregirObjetivo({ receta, sugeridas, actuales }: { receta: TReceta; su
       <button
         type="button"
         onClick={() => guardarObjetivo(receta.id, elegidas)}
-        className="h-13 rounded-full bg-limon-verde py-3.5 font-titulo text-lg font-semibold text-noche"
+        className={BOTON_PRINCIPAL}
       >
         Guardar
       </button>

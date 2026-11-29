@@ -93,6 +93,12 @@ export async function borrarComidaGuardada(id: string): Promise<void> {
   await db.comidasGuardadas.delete(id)
 }
 
+/** Guarda los cambios de una comida guardada; también sirve para "Deshacer" un borrado. */
+export async function guardarComidaEditada(g: ComidaGuardada): Promise<void> {
+  await db.comidasGuardadas.put(g)
+}
+export const restaurarComidaGuardada = guardarComidaEditada
+
 // ——— Agua ———
 
 export async function agregarAgua(fecha: string, ml: number): Promise<void> {

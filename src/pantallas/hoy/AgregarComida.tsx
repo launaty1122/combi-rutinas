@@ -8,11 +8,13 @@ import { frecuentes, registrar, useComidasGuardadas } from '../../db/diario'
 import { MOMENTOS } from '../../logica/diario'
 import { normalizar, formatearNumero } from '../../logica/texto'
 import { interpretarTexto, type ParteInterpretada } from '../../logica/texto-comida'
-import type { Alimento, ItemComida, MomentoComida, Receta } from '../../logica/tipos'
+import type { Alimento, ComidaGuardada, ItemComida, MomentoComida, Receta } from '../../logica/tipos'
 import { describirCantidad } from '../../logica/unidades'
 import { BuscarAlimento } from '../alacena/BuscarAlimento'
 import { CrearAlimento } from '../alacena/CrearAlimento'
 import { Contador } from '../recetas/CocineEsto'
+import { EditorGuardada } from './EditorGuardada'
+import { BOTON_PRINCIPAL } from '../../componentes/estilos'
 
 type Pestana = 'buscar' | 'recetas' | 'guardadas' | 'escribir'
 
@@ -26,8 +28,7 @@ interface Props {
   alTerminar: (mensaje: string) => void
 }
 
-const botonPrincipal =
-  'h-14 rounded-full bg-limon-verde font-titulo text-lg font-semibold text-noche transition-transform duration-150 ease-out active:scale-[0.97] disabled:opacity-45'
+const botonPrincipal = BOTON_PRINCIPAL
 
 /** Hoja para anotar lo que comiste: buscando, desde una receta, una comida guardada o escribiendo. */
 export function AgregarComida({ fecha, momentoInicial, catalogo, recetas, alTerminar }: Props) {
@@ -110,7 +111,7 @@ export function AgregarComida({ fecha, momentoInicial, catalogo, recetas, alTerm
             </>
           )}
           {pestana === 'recetas' && <ElegirReceta recetas={recetas} alElegir={setReceta} />}
-          {pestana === 'guardadas' && <Guardadas alAnotar={(items) => anotar(items)} />}
+          {pestana === 'guardadas' && <Guardadas catalogo={catalogo} recetas={fuentes.recetas} alAnotar={(items) => anotar(items)} />}
           {pestana === 'escribir' && <Escribir catalogo={catalogo} alMomento={setMomento} alAnotar={(items) => anotar(items)} />}
         </>
       )}
@@ -238,8 +239,28 @@ function ElegirReceta({ recetas, alElegir }: { recetas: Receta[]; alElegir: (r: 
   )
 }
 
-function Guardadas({ alAnotar }: { alAnotar: (items: ItemComida[]) => void }) {
+function Guardadas({
+  catalogo,
+  recetas,
+  alAnotar,
+}: {
+  catalogo: Catalogo
+  recetas: Map<string, Receta>
+  alAnotar: (items: ItemComida[]) => void
+}) {
   const guardadas = useComidasGuardadas()
+  const [editando, setEditando] = useState<ComidaGuardada | null>(null)
+  if (editando) {
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="font-titulo text-xl font-semibold">Editar comida guardada</p>
+        <EditorGuardada key={editando.id} inicial={editando} catalogo={catalogo} recetas={recetas} alTerminar={() => setEditando(null)} />
+        <button type="button" onClick={() => setEditando(null)} className="h-11 font-bold text-tinta-suave">
+          Volver a guardadas
+        </button>
+      </div>
+    )
+  }
   if (guardadas.length === 0) {
     return (
       <p className="px-1 text-sm text-tinta-suave">
@@ -250,17 +271,26 @@ function Guardadas({ alAnotar }: { alAnotar: (items: ItemComida[]) => void }) {
   return (
     <ul className="flex flex-col gap-2">
       {guardadas.map((g) => (
-        <li key={g.id}>
+        <li key={g.id} className="flex items-center gap-2 rounded-[20px] bg-tarjeta pr-2">
           <button
             type="button"
             onClick={() => alAnotar(g.items)}
-            className="flex w-full items-center justify-between gap-3 rounded-[20px] bg-tarjeta px-4 py-3 text-left"
+            aria-label={`Anotar ${g.nombre}`}
+            className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3 text-left"
           >
-            <span>
+            <span className="min-w-0">
               <span className="block font-bold">{g.nombre}</span>
-              <span className="block text-[13px] text-tinta-suave">{g.items.length} cosas</span>
+              <span className="block text-[13px] text-tinta-suave">{g.items.length === 1 ? '1 cosa' : `${g.items.length} cosas`}</span>
             </span>
             <Icono nombre="agregar" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditando(g)}
+            aria-label={`Editar ${g.nombre}`}
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-pista"
+          >
+            <Icono nombre="lapiz" tam={18} />
           </button>
         </li>
       ))}

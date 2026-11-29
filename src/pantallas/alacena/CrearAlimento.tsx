@@ -6,6 +6,7 @@ import { nuevoId } from '../../db/db'
 import { crearAlimentoPersonal, leerNumero } from '../../logica/personales'
 import { LeerTablaFoto } from './LeerTablaFoto'
 import type { Alimento, CategoriaAlimento, Nutriente } from '../../logica/tipos'
+import { BOTON_PRINCIPAL } from '../../componentes/estilos'
 
 const CAMPOS: { k: Nutriente; nombre: string; unidad: string; principal?: boolean }[] = [
   { k: 'kcal', nombre: 'Energía', unidad: 'kcal', principal: true },
@@ -190,7 +191,7 @@ export function CrearAlimento({
       <button
         type="submit"
         disabled={!valido}
-        className="flex h-14 items-center justify-center gap-2 rounded-full bg-limon-verde font-titulo text-lg font-semibold text-noche disabled:opacity-45"
+        className={`${BOTON_PRINCIPAL} flex items-center justify-center gap-2`}
       >
         <Icono nombre="check" tam={20} /> Guardar alimento
       </button>

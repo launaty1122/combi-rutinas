@@ -12,6 +12,7 @@ import { Barrita } from './Barrita'
 import { EditorReceta } from './EditorReceta'
 import { ImportarReceta } from './ImportarReceta'
 import { colorDeReceta, useRecetasCompletas, type RecetaCompleta } from './datos'
+import { BOTON_PRINCIPAL } from '../../componentes/estilos'
 
 const OBJETIVOS = Object.entries(NOMBRE_OBJETIVO).map(([id, nombre]) => ({ id: `objetivo:${id}`, nombre }))
 
@@ -170,7 +171,7 @@ export function Recetas({ alAgregar }: { alAgregar: () => void }) {
             <button
               type="button"
               onClick={() => setVerFiltros(false)}
-              className="h-13 flex-[2] rounded-full bg-limon-verde py-3.5 font-titulo text-lg font-semibold text-noche"
+              className={`${BOTON_PRINCIPAL} flex-[2]`}
             >
               Ver {recetas ? visibles.length : ''} recetas
             </button>

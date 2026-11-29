@@ -12,6 +12,7 @@ import { registrar } from '../../db/diario'
 import { MOMENTOS } from '../../logica/diario'
 import { hoyISO } from '../../logica/fechas'
 import type { MomentoComida } from '../../logica/tipos'
+import { BOTON_PRINCIPAL } from '../../componentes/estilos'
 
 interface Props {
   receta: Receta
@@ -82,7 +83,7 @@ export function CocineEsto({ receta, porcionesIniciales, alacena, basicos, catal
           setGuardando(false)
           setPaso('listo')
         }}
-        className="h-14 rounded-full bg-limon-verde font-titulo text-lg font-semibold text-noche transition-transform duration-150 ease-out active:scale-[0.97] disabled:opacity-50"
+        className={BOTON_PRINCIPAL}
       >
         Confirmar y descontar
       </button>
@@ -170,7 +171,7 @@ function AnotarComido({ receta, catalogo, alTerminar }: { receta: Receta; catalo
               await registrar(hoyISO(), momento, { tipo: 'receta', recetaId: receta.id, porciones }, { alimentos: catalogo.porId, recetas: new Map([[receta.id, receta]]) })
               setAnotado(true)
             }}
-            className="h-14 rounded-full bg-limon-verde font-titulo text-lg font-semibold text-noche"
+            className={BOTON_PRINCIPAL}
           >
             Anotar en mi diario
           </button>

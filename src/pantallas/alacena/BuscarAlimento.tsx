@@ -19,12 +19,16 @@ export function BuscarAlimento({
   catalogo: Catalogo
   alElegir: (a: Alimento) => void
   consultaInicial?: string
-  /** Si se pasa, aparece "Crear alimento" para lo que no está en la base. */
+  /**
+   * "Crear alimento" aparece siempre. Si se pasa esta función, la pantalla maneja la creación;
+   * si no, se crea aquí mismo y queda elegido.
+   */
   alCrear?: (nombre: string) => void
 }) {
   const [q, setQ] = useState(consultaInicial)
   // Escáner de código de barras: escanear → revisar/crear el alimento → elegirlo.
   const [escaneo, setEscaneo] = useState<null | 'camara' | 'manual' | ProductoOFF>(null)
+  const crear = alCrear ?? (() => setEscaneo('manual'))
 
   if (escaneo === 'camara') {
     return (
@@ -44,7 +48,10 @@ export function BuscarAlimento({
             Encontré <strong>{escaneo.nombre}</strong>{escaneo.marca ? ` (${escaneo.marca})` : ''}. Revisa los valores con el empaque y guarda.
           </p>
         )}
-        <CrearAlimento plantilla={escaneo === 'manual' ? undefined : escaneo} alGuardar={alElegir} />
+        <CrearAlimento nombreInicial={q.trim()} plantilla={escaneo === 'manual' ? undefined : escaneo} alGuardar={alElegir} />
+        <button type="button" onClick={() => setEscaneo(null)} className="h-11 font-bold text-tinta-suave">
+          Volver a buscar
+        </button>
       </div>
     )
   }
@@ -114,10 +121,10 @@ export function BuscarAlimento({
 
       {q.trim() !== '' && <BuscarEnInternet key={q.trim()} texto={q.trim()} alElegir={setEscaneo} />}
 
-      {alCrear && q.trim() !== '' && (
+      {q.trim() !== '' && (
         <button
           type="button"
-          onClick={() => alCrear(q.trim())}
+          onClick={() => crear(q.trim())}
           className="flex min-h-12 items-center gap-2 rounded-full bg-pista px-5 text-left text-sm font-bold"
         >
           <Icono nombre="agregar" tam={18} /> ¿No está? Crear "{q.trim()}" con la tabla del empaque

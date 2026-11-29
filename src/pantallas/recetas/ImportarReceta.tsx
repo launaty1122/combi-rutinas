@@ -11,6 +11,7 @@ import { formatearGramos } from '../../logica/unidades'
 import { href } from '../../rutas'
 import { BuscarAlimento } from '../alacena/BuscarAlimento'
 import { CrearAlimento } from '../alacena/CrearAlimento'
+import { BOTON_PRINCIPAL } from '../../componentes/estilos'
 
 interface Revision {
   receta: RecetaImportada
@@ -82,7 +83,7 @@ export function ImportarReceta({ catalogo, alTerminar }: { catalogo: Catalogo; a
         <a
           href={href('recetas', guardadas[0])}
           onClick={alTerminar}
-          className="flex h-14 w-full items-center justify-center rounded-full bg-limon-verde font-titulo text-lg font-semibold text-noche"
+          className={`${BOTON_PRINCIPAL} flex w-full items-center justify-center`}
         >
           Verla
         </a>
@@ -196,7 +197,7 @@ export function ImportarReceta({ catalogo, alTerminar }: { catalogo: Catalogo; a
           type="button"
           disabled={faltan > 0}
           onClick={guardar}
-          className="h-14 rounded-full bg-limon-verde font-titulo text-lg font-semibold text-noche disabled:opacity-45"
+          className={BOTON_PRINCIPAL}
         >
           {faltan > 0 ? `Elige ${faltan} ${faltan === 1 ? 'alimento' : 'alimentos'} más` : 'Guardar'}
         </button>
@@ -255,7 +256,7 @@ export function ImportarReceta({ catalogo, alTerminar }: { catalogo: Catalogo; a
         type="button"
         disabled={!texto.trim()}
         onClick={revisar}
-        className="h-14 rounded-full bg-limon-verde font-titulo text-lg font-semibold text-noche disabled:opacity-45"
+        className={BOTON_PRINCIPAL}
       >
         Revisar
       </button>

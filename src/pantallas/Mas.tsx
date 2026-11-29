@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import { avisar } from '../componentes/Aviso'
 import { Hoja } from '../componentes/Hoja'
 import { Icono } from '../componentes/Icono'
 import { Pantalla } from '../componentes/Pantalla'
 import { nombreVisible } from '../datos/alimentos'
 import { useCatalogo } from '../datos/catalogo'
 import { alternarBasico, guardarAjuste, useBasicos, useSinCalorias } from '../db/ajustes'
-import { borrarAlimentoPersonal, useAlimentosPersonales, usosDeAlimento } from '../db/alimentos'
+import { borrarAlimentoPersonal, guardarAlimentoPersonal, useAlimentosPersonales, usosDeAlimento } from '../db/alimentos'
 import { metaAgua, usePerfil } from '../db/perfil'
 import type { Alimento } from '../logica/tipos'
 import { formatearNumero } from '../logica/texto'
@@ -35,14 +36,13 @@ export function Mas({ tema, setTema, alAgregar }: { tema: Tema; setTema: (t: Tem
 
   async function borrarPropio(a: Alimento) {
     const usos = await usosDeAlimento(a.id)
-    if (usos.recetas > 0 || usos.alacena > 0) {
-      setAviso(
-        `"${a.nombre}" se usa en ${usos.recetas} receta(s) y ${usos.alacena} cosa(s) de la alacena. Quítalo de ahí antes de borrarlo.`,
-      )
+    if (usos.length > 0) {
+      setAviso(`"${a.nombre}" se usa en ${usos.join(', ').replace(/, ([^,]*)$/, ' y $1')}. Quítalo de ahí antes de borrarlo.`)
       return
     }
     await borrarAlimentoPersonal(a.id)
     setAviso(null)
+    avisar(`Borraste ${a.nombre.toLowerCase()}`, () => guardarAlimentoPersonal(a))
   }
 
   return (

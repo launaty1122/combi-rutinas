@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { avisar } from '../../componentes/Aviso'
 import { Hoja } from '../../componentes/Hoja'
 import { Icono, Mancha } from '../../componentes/Icono'
 import { Pantalla } from '../../componentes/Pantalla'
@@ -13,6 +14,8 @@ import {
   agregarAlMercado,
   alternarComprado,
   borrarDelMercado,
+  planearReceta,
+  restaurarEnMercado,
   guardarMinimo,
   olvidarAcabado,
   quitarPlaneada,
@@ -32,6 +35,7 @@ import { BuscarAlimento } from './BuscarAlimento'
 import { CrearAlimento } from './CrearAlimento'
 import { FormularioMercadoAlimento, FormularioMercadoOtro, SECCIONES_OTROS } from './FormulariosMercado'
 import { PestanasAlacena } from './Pestanas'
+import { BOTON_PRINCIPAL } from '../../componentes/estilos'
 
 type Hojas =
   | null
@@ -51,7 +55,6 @@ export function Mercado({ alAgregar }: { alAgregar: () => void }) {
   const acabados = useAcabados()
   const precios = usePrecios()
   const [hoja, setHoja] = useState<Hojas>(null)
-  const [aviso, setAviso] = useState<string | null>(null)
 
   const recetasPorId = useMemo(() => new Map((recetas ?? []).map((r) => [r.id, r])), [recetas])
   const sugerencias = useMemo(
@@ -212,7 +215,10 @@ export function Mercado({ alAgregar }: { alAgregar: () => void }) {
                     {recetasPorId.get(p.recetaId)?.nombre ?? 'Receta'} · {p.porciones} porc.
                     <button
                       type="button"
-                      onClick={() => quitarPlaneada(p.recetaId)}
+                      onClick={async () => {
+                        await quitarPlaneada(p.recetaId)
+                        avisar(`Quitaste ${(recetasPorId.get(p.recetaId)?.nombre ?? 'la receta').toLowerCase()} de la semana`, () => planearReceta(p.recetaId, p.porciones))
+                      }}
                       aria-label="Quitar de la semana"
                       className="flex size-8 items-center justify-center rounded-full"
                     >
@@ -295,7 +301,7 @@ export function Mercado({ alAgregar }: { alAgregar: () => void }) {
           <button
             type="button"
             onClick={() => setHoja({ tipo: 'terminar' })}
-            className="flex h-14 w-full items-center justify-between rounded-full bg-limon-verde px-6 font-titulo text-lg font-semibold text-noche shadow-[0_8px_24px_rgba(16,37,30,0.2)] transition-transform duration-150 ease-out active:scale-[0.98]"
+            className={`${BOTON_PRINCIPAL} flex w-full items-center justify-between px-6 shadow-[0_8px_24px_rgba(16,37,30,0.2)]`}
           >
             <span>Terminar compra · {marcados.length}</span>
             <span className="tabular-nums">{formatearPrecio(totalMarcados)}</span>
@@ -303,11 +309,6 @@ export function Mercado({ alAgregar }: { alAgregar: () => void }) {
         </div>
       )}
 
-      {aviso && (
-        <div role="status" className="aviso-entra fixed inset-x-4 bottom-24 z-30 mx-auto max-w-md rounded-full bg-noche px-5 py-3 text-sm font-semibold text-crema dark:bg-crema dark:text-noche">
-          {aviso}
-        </div>
-      )}
 
       {/* Agregar */}
       <Hoja
@@ -387,6 +388,7 @@ export function Mercado({ alAgregar }: { alAgregar: () => void }) {
                 onClick={async () => {
                   await borrarDelMercado(i.id)
                   setHoja(null)
+                  avisar(`Quitaste ${nombreDe(i).toLowerCase()}`, () => restaurarEnMercado(i))
                 }}
                 className="flex h-12 items-center justify-center gap-2 rounded-full font-bold text-chili dark:text-rosa-claro"
               >
@@ -459,10 +461,9 @@ export function Mercado({ alAgregar }: { alAgregar: () => void }) {
               onClick={async () => {
                 const r = await terminarCompraDB()
                 setHoja(null)
-                setAviso(`¡Listo! ${r.alAlacena} ${r.alAlacena === 1 ? 'cosa pasó' : 'cosas pasaron'} a tu alacena · ${formatearPrecio(r.total)}`)
-                setTimeout(() => setAviso(null), 5000)
+                avisar(`¡Listo! ${r.alAlacena} ${r.alAlacena === 1 ? 'cosa pasó' : 'cosas pasaron'} a tu alacena · ${formatearPrecio(r.total)}`)
               }}
-              className="h-14 rounded-full bg-limon-verde font-titulo text-lg font-semibold text-noche"
+              className={BOTON_PRINCIPAL}
             >
               Confirmar
             </button>
@@ -531,7 +532,7 @@ function FormularioMinimo({ alimento, gramos, alGuardar }: { alimento: Alimento;
     >
       <p className="font-titulo text-xl font-semibold">{nombreVisible(alimento)}</p>
       <SelectorCantidad alimento={alimento} estado={c} etiqueta="Quiero tener siempre al menos…" />
-      <button type="submit" disabled={c.gramos <= 0} className="h-14 rounded-full bg-limon-verde font-titulo text-lg font-semibold text-noche disabled:opacity-45">
+      <button type="submit" disabled={c.gramos <= 0} className={BOTON_PRINCIPAL}>
         Guardar mínimo
       </button>
     </form>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icono } from '../../componentes/Icono'
 import { codigoValido, mapearOFF, URL_OFF, type ProductoOFF } from '../../logica/openfoodfacts'
+import { BOTON_PRINCIPAL } from '../../componentes/estilos'
 
 // Escáner de código de barras con la cámara (BarcodeDetector, que Chrome de Android trae
 // de serie). Si el celular no lo soporta, se puede escribir el código a mano.
@@ -114,7 +115,7 @@ export function EscanearProducto({
         <p className="rounded-[20px] bg-mantequilla px-4 py-3 text-sm text-noche">
           {estado.paso === 'error' ? estado.mensaje : `Open Food Facts no tiene el producto ${estado.codigo}. Puedes crearlo con la tabla del empaque.`}
         </p>
-        <button type="button" onClick={alCrearManual} className="h-12 rounded-full bg-limon-verde font-bold text-noche">
+        <button type="button" onClick={alCrearManual} className={BOTON_PRINCIPAL}>
           Crear con la tabla del empaque
         </button>
         <button type="button" onClick={() => setEstado({ paso: 'camara' })} className="h-11 font-bold text-tinta-suave">

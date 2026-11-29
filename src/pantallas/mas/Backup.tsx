@@ -4,6 +4,7 @@ import { leerAjuste } from '../../db/ajustes'
 import { exportarBackup, restaurarBackup } from '../../db/backup'
 import { leerBackup, type Backup as TBackup } from '../../logica/backup'
 import { diasHasta, fechaCorta, hoyISO } from '../../logica/fechas'
+import { BOTON_PRINCIPAL } from '../../componentes/estilos'
 
 /** Guardar y recuperar tus datos. Como todo vive solo en el celular, esto es tu seguro. */
 export function SeccionBackup() {
@@ -41,7 +42,7 @@ export function SeccionBackup() {
             const nombre = await exportarBackup()
             setMensaje({ tipo: 'ok', texto: `Se descargó "${nombre}". Guárdalo en un lugar seguro.` })
           }}
-          className="h-13 rounded-full bg-limon-verde py-3.5 font-bold text-noche"
+          className={BOTON_PRINCIPAL}
         >
           Exportar
         </button>

@@ -43,11 +43,19 @@ export async function guardarReceta(r: Receta): Promise<void> {
   await db.recetas.put(r)
 }
 
-/** Borra una receta y la quita de la semana del mercado si estaba planeada. */
-export async function borrarReceta(id: string): Promise<void> {
-  await db.recetas.delete(id)
+/**
+ * Borra una receta y la quita de la semana del mercado si estaba planeada.
+ * Devuelve cómo deshacerlo (vuelve la receta y su lugar en la semana).
+ */
+export async function borrarReceta(id: string): Promise<() => Promise<void>> {
+  const receta = await db.recetas.get(id)
   const planeadas = await leerAjuste<{ recetaId: string; porciones: number }[]>('recetasPlaneadas', [])
+  await db.recetas.delete(id)
   await guardarAjuste('recetasPlaneadas', planeadas.filter((p) => p.recetaId !== id))
+  return async () => {
+    if (receta) await db.recetas.put(receta)
+    await guardarAjuste('recetasPlaneadas', planeadas)
+  }
 }
 
 export async function guardarObjetivo(id: string, objetivo: string[] | undefined): Promise<void> {
