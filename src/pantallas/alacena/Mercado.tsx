@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { avisar } from '../../componentes/Aviso'
 import { Hoja } from '../../componentes/Hoja'
+import { LeerFactura } from './LeerFactura'
 import { Icono, Mancha } from '../../componentes/Icono'
 import { Pantalla } from '../../componentes/Pantalla'
 import { SelectorCantidad, useSelectorCantidad } from '../../componentes/SelectorCantidad'
@@ -42,6 +43,7 @@ type Hojas =
   | { tipo: 'agregar'; modo: 'comida' | 'otro'; alimento?: Alimento; creando?: string; sugerencia?: Sugerencia }
   | { tipo: 'editar'; item: ItemMercado }
   | { tipo: 'terminar' }
+  | { tipo: 'factura' }
   | { tipo: 'minimos'; alimento?: Alimento }
 
 export function Mercado({ alAgregar }: { alAgregar: () => void }) {
@@ -287,6 +289,16 @@ export function Mercado({ alAgregar }: { alAgregar: () => void }) {
           </section>
         ))}
 
+        {items.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setHoja({ tipo: 'factura' })}
+            className="flex min-h-11 items-center gap-2 self-start rounded-full bg-pista px-4 text-sm font-bold"
+          >
+            <Icono nombre="camara" tam={18} /> ¿Ya compraste? Leer la factura
+          </button>
+        )}
+
         {items.length > 0 && sinPrecio > 0 && (
           <p className="px-1 text-xs text-tinta-suave">
             {sinPrecio === 1 ? '1 cosa no tiene precio' : `${sinPrecio} cosas no tienen precio`}: el total es aproximado.
@@ -426,6 +438,10 @@ export function Mercado({ alAgregar }: { alAgregar: () => void }) {
       </Hoja>
 
       {/* Terminar compra */}
+      <Hoja abierta={hoja?.tipo === 'factura'} titulo="Leer una factura" alCerrar={() => setHoja(null)}>
+        {hoja?.tipo === 'factura' && <LeerFactura catalogo={catalogo} alTerminar={() => setHoja(null)} />}
+      </Hoja>
+
       <Hoja abierta={hoja?.tipo === 'terminar'} titulo="Terminar compra" alCerrar={() => setHoja(null)}>
         {hoja?.tipo === 'terminar' && (
           <div className="flex flex-col gap-4">

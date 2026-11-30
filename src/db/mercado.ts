@@ -153,3 +153,56 @@ export async function deshacerRecetaEnMercado(d: DeshacerReceta): Promise<void> 
     await guardarAjuste('recetasPlaneadas', d.planeadas)
   })
 }
+
+// ——— Compra desde la foto de una factura ———
+
+export interface DeshacerFactura {
+  alacena: string[]
+  mercado: ItemMercado[]
+  precios: { clave: string; antes?: PrecioGuardado }[]
+  compra?: string
+  acabados: string[]
+}
+
+/**
+ * Lo mismo que "Terminar compra", pero desde una factura: lo comprado entra a la alacena,
+ * se recuerdan los precios, sale de la lista del mercado (si estaba) y deja de estar "acabado".
+ */
+export async function guardarCompraDeFactura(items: { alimentoId: string; gramos: number; precio?: number }[]): Promise<DeshacerFactura> {
+  const hoy = hoyISO()
+  return db.transaction('rw', [db.mercado, db.alacena, db.precios, db.compras, db.ajustes], async () => {
+    const d: DeshacerFactura = { alacena: [], mercado: [], precios: [], acabados: await leerAjuste<string[]>('acabados', []) }
+    for (const i of items) {
+      const id = nuevoId('a-')
+      await db.alacena.add({ id, alimentoId: i.alimentoId, gramos: i.gramos, compradoEl: hoy })
+      d.alacena.push(id)
+      if (typeof i.precio === 'number') {
+        d.precios.push({ clave: i.alimentoId, antes: await db.precios.get(i.alimentoId) })
+        await db.precios.put({ clave: i.alimentoId, precio: i.precio, gramos: i.gramos, fecha: hoy })
+      }
+    }
+    const ids = new Set(items.map((i) => i.alimentoId))
+    d.mercado = (await db.mercado.toArray()).filter((m) => m.tipo === 'alimento' && m.alimentoId && ids.has(m.alimentoId))
+    await db.mercado.bulkDelete(d.mercado.map((m) => m.id))
+    await guardarAjuste('acabados', d.acabados.filter((id) => !ids.has(id)))
+    const total = Math.round(items.reduce((s, i) => s + (i.precio ?? 0), 0) * 100) / 100
+    if (total > 0) {
+      d.compra = nuevoId('c-')
+      await db.compras.add({ id: d.compra, fecha: hoy, total, items: items.length })
+    }
+    return d
+  })
+}
+
+export async function deshacerCompraDeFactura(d: DeshacerFactura): Promise<void> {
+  await db.transaction('rw', [db.mercado, db.alacena, db.precios, db.compras, db.ajustes], async () => {
+    await db.alacena.bulkDelete(d.alacena)
+    await db.mercado.bulkPut(d.mercado)
+    for (const p of [...d.precios].reverse()) {
+      if (p.antes) await db.precios.put(p.antes)
+      else await db.precios.delete(p.clave)
+    }
+    if (d.compra) await db.compras.delete(d.compra)
+    await guardarAjuste('acabados', d.acabados)
+  })
+}

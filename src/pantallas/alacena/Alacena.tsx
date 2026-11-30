@@ -16,6 +16,7 @@ import { BuscarAlimento } from './BuscarAlimento'
 import { CrearAlimento } from './CrearAlimento'
 import { PestanasAlacena } from './Pestanas'
 import { FormularioItem, type DatosItem } from './FormularioItem'
+import { LeerFactura } from './LeerFactura'
 import { BOTON_PRINCIPAL } from '../../componentes/estilos'
 
 type Orden = 'nombre' | 'categoria' | 'vencimiento'
@@ -38,6 +39,7 @@ export function Alacena({ abrirAgregar, alCerrarAgregar, alAgregar }: { abrirAgr
   const [agregando, setAgregando] = useState<Alimento | null>(null)
   const [hojaAgregar, setHojaAgregar] = useState(false)
   const [creando, setCreando] = useState<string | null>(null)
+  const [factura, setFactura] = useState(false)
   const [editando, setEditando] = useState<Fila | null>(null)
 
   // "Agregar a la alacena" del menú rápido abre directamente la hoja.
@@ -78,6 +80,7 @@ export function Alacena({ abrirAgregar, alCerrarAgregar, alAgregar }: { abrirAgr
 
   const cerrarAgregar = () => {
     setHojaAgregar(false)
+    setFactura(false)
     setAgregando(null)
     setCreando(null)
   }
@@ -211,10 +214,12 @@ export function Alacena({ abrirAgregar, alCerrarAgregar, alAgregar }: { abrirAgr
 
       <Hoja
         abierta={hojaAgregar}
-        titulo={agregando ? '¿Cuánto compraste?' : creando !== null ? 'Nuevo alimento' : 'Agregar a la alacena'}
+        titulo={factura ? 'Leer una factura' : agregando ? '¿Cuánto compraste?' : creando !== null ? 'Nuevo alimento' : 'Agregar a la alacena'}
         alCerrar={cerrarAgregar}
       >
-        {agregando ? (
+        {factura ? (
+          <LeerFactura catalogo={catalogo} alTerminar={cerrarAgregar} />
+        ) : agregando ? (
           <FormularioItem
             key={agregando.id}
             alimento={agregando}
@@ -236,7 +241,22 @@ export function Alacena({ abrirAgregar, alCerrarAgregar, alAgregar }: { abrirAgr
             }}
           />
         ) : (
-          <BuscarAlimento catalogo={catalogo} alElegir={setAgregando} alCrear={setCreando} />
+          <div className="flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={() => setFactura(true)}
+              className="flex items-center gap-3 rounded-[22px] bg-mantequilla px-4 py-3 text-left text-noche transition-transform duration-150 ease-out active:scale-[0.98]"
+            >
+              <span className="flex size-10 items-center justify-center rounded-full bg-crema/70">
+                <Icono nombre="camara" tam={20} />
+              </span>
+              <span>
+                <span className="block font-bold">Foto de la factura</span>
+                <span className="block text-[13px]">Agrega todo lo que compraste de una vez</span>
+              </span>
+            </button>
+            <BuscarAlimento catalogo={catalogo} alElegir={setAgregando} alCrear={setCreando} />
+          </div>
         )}
       </Hoja>
 
