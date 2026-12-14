@@ -4,7 +4,7 @@ import { CantidadAlimento } from '../../componentes/CantidadAlimento'
 import { Icono } from '../../componentes/Icono'
 import { nombreVisible } from '../../datos/alimentos'
 import type { Catalogo } from '../../datos/catalogo'
-import { frecuentes, registrar, useComidasGuardadas } from '../../db/diario'
+import { borrarRegistros, frecuentes, registrar, useComidasGuardadas } from '../../db/diario'
 import { MOMENTOS } from '../../logica/diario'
 import { normalizar, formatearNumero } from '../../logica/texto'
 import { interpretarTexto, type ParteInterpretada } from '../../logica/texto-comida'
@@ -25,7 +25,8 @@ interface Props {
   momentoInicial: MomentoComida
   catalogo: Catalogo
   recetas: Receta[]
-  alTerminar: (mensaje: string) => void
+  /** deshacer: quita lo que se acaba de anotar. */
+  alTerminar: (mensaje: string, deshacer?: () => void) => void
   /** Para abrir directo en un alimento (por ejemplo, desde una sugerencia). */
   alimentoInicial?: Alimento
 }
@@ -42,10 +43,14 @@ export function AgregarComida({ fecha, momentoInicial, catalogo, recetas, alTerm
   const fuentes = { alimentos: catalogo.porId, recetas: new Map(recetas.map((r) => [r.id, r])) }
 
   async function anotar(items: ItemComida[]) {
-    let n = 0
-    for (const item of items) if (await registrar(fecha, momento, item, fuentes)) n++
+    const ids: string[] = []
+    for (const item of items) {
+      const id = await registrar(fecha, momento, item, fuentes)
+      if (id) ids.push(id)
+    }
+    const n = ids.length
     const nombreMomento = MOMENTOS.find((m) => m.id === momento)?.nombre.toLowerCase()
-    alTerminar(n === 1 ? `Anotado en ${nombreMomento}` : `${n} cosas anotadas en ${nombreMomento}`)
+    alTerminar(n === 1 ? `Anotado en ${nombreMomento}` : `${n} cosas anotadas en ${nombreMomento}`, n ? () => borrarRegistros(ids) : undefined)
   }
 
   return (
@@ -115,7 +120,13 @@ export function AgregarComida({ fecha, momentoInicial, catalogo, recetas, alTerm
 
           {pestana === 'buscar' && (
             <>
-              <Frecuentes catalogo={catalogo} recetas={fuentes.recetas} alAnotar={(i) => anotar([i])} />
+              <Frecuentes
+                momento={momento}
+                catalogo={catalogo}
+                recetas={fuentes.recetas}
+                alAnotar={(i) => anotar([i])}
+                alAnotarGuardada={(g) => anotar(g.items)}
+              />
               <BuscarAlimento catalogo={catalogo} alElegir={setAlimento} alCrear={setCreando} />
             </>
           )}
@@ -153,24 +164,44 @@ function PorcionesReceta({ receta, alGuardar, alVolver }: { receta: Receta; alGu
   )
 }
 
+/**
+ * Para anotar con un toque: tus comidas guardadas y lo que más comes en este momento del día
+ * (con la última cantidad que usaste). Se puede deshacer desde el aviso.
+ */
 function Frecuentes({
+  momento,
   catalogo,
   recetas,
   alAnotar,
+  alAnotarGuardada,
 }: {
+  momento: MomentoComida
   catalogo: Catalogo
   recetas: Map<string, Receta>
   alAnotar: (i: ItemComida) => void
+  alAnotarGuardada: (g: ComidaGuardada) => void
 }) {
   const [lista, setLista] = useState<ItemComida[]>([])
+  const guardadas = useComidasGuardadas()
   useEffect(() => {
-    frecuentes().then(setLista)
-  }, [])
-  if (lista.length === 0) return null
+    frecuentes(8, momento).then(setLista)
+  }, [momento])
+  if (lista.length === 0 && guardadas.length === 0) return null
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm font-bold">Lo que más comes (un toque y queda anotado)</p>
+      <p className="text-sm font-bold">Lo de siempre (un toque y queda anotado)</p>
       <div className="flex flex-wrap gap-2">
+        {guardadas.map((g) => (
+          <button
+            key={g.id}
+            type="button"
+            onClick={() => alAnotarGuardada(g)}
+            className="flex min-h-10 items-center gap-1.5 rounded-full bg-mantequilla px-4 text-left text-sm font-semibold text-noche"
+          >
+            <Icono nombre="corazon" tam={14} />
+            {g.nombre}
+          </button>
+        ))}
         {lista.map((i) => {
           const a = i.tipo === 'alimento' ? catalogo.porId.get(i.alimentoId) : undefined
           const r = i.tipo === 'receta' ? recetas.get(i.recetaId) : undefined

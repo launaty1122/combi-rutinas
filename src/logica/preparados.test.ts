@@ -50,6 +50,9 @@ describe('comidas preparadas', () => {
     ['perro caliente', 'prep-perro-caliente'],
     ['misto quente', 'prep-misto-quente'],
     ['açaí na tigela', 'prep-acai-tigela'],
+    ['ensalada de frutas', 'prep-ensalada-frutas'],
+    ['salpicón', 'prep-salpicon'],
+    ['fresas con crema', 'prep-fresas-crema'],
   ])('al buscar "%s" aparece primero', (q, id) => {
     expect(buscar(q)[0]?.id).toBe(id)
   })

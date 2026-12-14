@@ -299,10 +299,10 @@ export function Hoy({
             momentoInicial={agregando}
             catalogo={catalogo}
             recetas={recetas}
-            alTerminar={(texto) => {
+            alTerminar={(texto, deshacer) => {
               setAgregando(null)
               setAlimentoSugerido(undefined)
-              avisar(texto)
+              avisar(texto, deshacer)
             }}
           />
         )}

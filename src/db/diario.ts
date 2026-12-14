@@ -21,11 +21,13 @@ interface Fuentes {
 }
 
 /** Anota algo en el diario. Guarda una "foto" de sus nutrientes en ese momento. */
-export async function registrar(fecha: string, momento: MomentoComida, item: ItemComida, f: Fuentes): Promise<boolean> {
+/** Anota algo en el diario. Devuelve el id del registro (para poder deshacerlo) o null si no se pudo. */
+export async function registrar(fecha: string, momento: MomentoComida, item: ItemComida, f: Fuentes): Promise<string | null> {
   const c = calcularItem(item, f.alimentos, f.recetas)
-  if (!c) return false
+  if (!c) return null
+  const id = nuevoId('d-')
   await db.diario.add({
-    id: nuevoId('d-'),
+    id,
     fecha,
     momento,
     item,
@@ -34,7 +36,12 @@ export async function registrar(fecha: string, momento: MomentoComida, item: Ite
     incompletos: c.incompletos,
     creado: new Date().toISOString(),
   })
-  return true
+  return id
+}
+
+/** Quita varios registros de una vez (para "Deshacer" lo que acabas de anotar). */
+export async function borrarRegistros(ids: string[]): Promise<void> {
+  await db.diario.bulkDelete(ids)
 }
 
 /** Cambia la cantidad o la comida de un registro (recalcula sus nutrientes). */
@@ -68,14 +75,19 @@ export async function repetir(desde: string, hacia: string, momento?: MomentoCom
 }
 
 /** Lo más registrado en los últimos 30 días (para tenerlo a mano). */
-export async function frecuentes(limite = 8): Promise<ItemComida[]> {
+/**
+ * Lo que más comes en el último mes, con la última cantidad que usaste.
+ * Si dices en qué comida estás, primero sale lo que sueles comer en ese momento
+ * (el café del desayuno no se mezcla con lo de la cena).
+ */
+export async function frecuentes(limite = 8, momento?: MomentoComida): Promise<ItemComida[]> {
   const hace30 = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10)
   const ultimos = await db.diario.where('fecha').aboveOrEqual(hace30).toArray()
   const conteo = new Map<string, { item: ItemComida; veces: number; ultimo: string }>()
   for (const r of ultimos) {
     const clave = r.item.tipo === 'alimento' ? `a:${r.item.alimentoId}` : `r:${r.item.recetaId}`
     const x = conteo.get(clave) ?? { item: r.item, veces: 0, ultimo: '' }
-    x.veces++
+    x.veces += r.momento === momento ? 3 : 1
     if (r.creado > x.ultimo) {
       x.ultimo = r.creado
       x.item = r.item // recuerda la última cantidad usada
