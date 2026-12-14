@@ -50,6 +50,7 @@ export const GRUPOS_ETIQUETAS: GrupoEtiquetas[] = [
       op('tipo', 'Postre'),
       op('tipo', 'Salsa o aderezo', 'salsa'),
       op('tipo', 'Meal prep', 'meal-prep'),
+      op('tipo', 'Para congelar', 'congelar'),
     ],
   },
   {

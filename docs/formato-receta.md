@@ -41,7 +41,7 @@ Cada ingrediente:
 
 - **Cocina:** `cocina:colombiana`, `cocina:brasileña`, `cocina:japonesa`, `cocina:mexicana`, `cocina:mediterránea`, `cocina:peruana`, `cocina:india`, `cocina:italiana`, `cocina:otra`
 - **Momento:** `momento:desayuno`, `momento:almuerzo`, `momento:cena`, `momento:merienda`, `momento:pre-entreno`, `momento:post-entreno`
-- **Tipo:** `tipo:batido`, `tipo:ensalada`, `tipo:sopa`, `tipo:bowl`, `tipo:snack`, `tipo:postre`, `tipo:salsa`, `tipo:meal-prep`
+- **Tipo:** `tipo:batido`, `tipo:ensalada`, `tipo:sopa`, `tipo:bowl`, `tipo:snack`, `tipo:postre`, `tipo:salsa`, `tipo:meal-prep`, `tipo:congelar`
 - **Batidos para…:** `batido:post-entreno`, `batido:desayuno-rapido`, `batido:fibra`, `batido:sin-hambre`
 - **Dificultad:** `dificultad:facil`, `dificultad:media`
 
