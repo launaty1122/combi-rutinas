@@ -1,12 +1,12 @@
 import { calcularDisponibilidad } from './disponibilidad'
 import { escalarIngredientes } from './escalar'
 import { nutricionReceta, nutrientesDe } from './nutricion'
-import type { Alimento, CategoriaAlimento, ItemAlacena, ItemComida, MomentoComida, Receta } from './tipos'
+import type { Alimento, CategoriaAlimento, ItemAlacena, ItemComida, MomentoComida, ParteDelPlato, Receta } from './tipos'
 
 // ——— El plato equilibrado ———
 // ½ verduras y frutas, ¼ proteína, ¼ carbohidrato. Sin contar calorías: solo qué partes tiene tu plato.
 
-export type ParteDelPlato = 'vegetal' | 'proteina' | 'carbohidrato'
+export type { ParteDelPlato }
 
 const PARTE_DE: Partial<Record<CategoriaAlimento, ParteDelPlato>> = {
   verduras: 'vegetal',
@@ -28,7 +28,13 @@ export function platoDe(items: ItemComida[], alimentos: Map<string, Alimento>, r
   const gramos: Record<ParteDelPlato, number> = { vegetal: 0, proteina: 0, carbohidrato: 0 }
   const sumar = (alimentoId: string, g: number) => {
     const a = alimentos.get(alimentoId)
-    const parte = a ? PARTE_DE[a.categoria] : undefined
+    if (!a) return
+    // Comidas ya hechas (arepa con queso, prato feito…): llenan varias partes a la vez.
+    if (a.partes) {
+      for (const parte of ['vegetal', 'proteina', 'carbohidrato'] as const) gramos[parte] += g * (a.partes[parte] ?? 0)
+      return
+    }
+    const parte = PARTE_DE[a.categoria]
     if (parte) gramos[parte] += g
   }
   for (const it of items) {

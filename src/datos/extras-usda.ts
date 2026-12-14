@@ -44,7 +44,7 @@ export const EXTRAS_USDA: Record<string, Extra> = {
   // Comidas de todos los días que TACO no trae.
   '174924': { alias: ['Pan blanco de molde', 'pan de molde', 'pan tajado', 'pan forma', 'pão de forma', 'pan blanco'], categoria: 'granos', porciones: [u('1 tajada', 25)] },
   '169737': { alias: ['Pasta cocida', 'pasta', 'espagueti', 'espaguetis', 'macarrones', 'macarrão cozido', 'fideos'], categoria: 'granos', porciones: [u('1 taza', 140), u('1 plato', 200)] },
-  '172968': { alias: ['Salchicha', 'salchichas', 'perro caliente', 'salsicha', 'hot dog'], categoria: 'proteinas', porciones: [u('1 salchicha', 45)] },
+  '172968': { alias: ['Salchicha', 'salchichas', 'salsicha'], categoria: 'proteinas', porciones: [u('1 salchicha', 45)] },
   '171624': { alias: ['Salchicha de pollo', 'salsicha de frango'], categoria: 'proteinas', porciones: [u('1 salchicha', 45)] },
   '168200': { alias: ['Plátano maduro frito', 'tajadas de maduro', 'maduro frito', 'plátano frito', 'banana da terra frita'], categoria: 'frutas', porciones: [u('1 tajada', 30), u('1 porción', 100)] },
   '168199': { alias: ['Patacones', 'patacón', 'plátano verde frito', 'tostones'], categoria: 'frutas', porciones: [u('1 patacón', 35)] },

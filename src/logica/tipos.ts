@@ -47,6 +47,12 @@ export type CategoriaAlimento =
   | 'preparados'
   | 'otros'
 
+/** Las partes del plato equilibrado. */
+export type ParteDelPlato = 'vegetal' | 'proteina' | 'carbohidrato'
+
+/** Qué fracción del peso de una comida ya hecha llena cada parte del plato (0 a 1). */
+export type Partes = Partial<Record<ParteDelPlato, number>>
+
 /** Una forma de medir un alimento: "1 huevo" = 50 g. */
 export interface Porcion {
   nombre: string
@@ -60,12 +66,14 @@ export interface Alimento {
   /** Nombres en español: el primero se muestra, todos sirven para buscar. */
   alias: string[]
   categoria: CategoriaAlimento
-  fuente: 'TACO' | 'USDA' | 'personal'
+  fuente: 'TACO' | 'USDA' | 'personal' | 'calculado'
   /** Por cada 100 g o 100 ml. */
   n: Nutrientes
   porciones: Porcion[]
   /** true si se mide en ml en vez de g (bebidas, aceites). */
   liquido?: boolean
+  /** Solo comidas ya hechas: qué partes del plato llenan (si no, se usa la categoría). */
+  partes?: Partes
 }
 
 /** Algo que hay en la alacena. La cantidad siempre en gramos (o ml). */
