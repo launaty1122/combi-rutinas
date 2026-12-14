@@ -106,21 +106,29 @@ describe('registrar por texto', () => {
     expect(r.partes[0].gramos).toBe(100)
   })
 
-  it('si no sabe la cantidad, propone 100 g y lo marca para revisar', () => {
+  it('sin cantidad, propone la porción casera del alimento', () => {
     const r = interpretarTexto('rúcula', buscar)
-    expect(r.partes[0].seguro).toBe(false)
+    expect(r.partes[0].gramos).toBe(40)
   })
 
   it('frases naturales: "hoy almorcé arroz con pollo y ensalada"', () => {
     const r = interpretarTexto('Hoy almorcé arroz con pollo y ensalada', buscar)
     expect(r.momento).toBe('almuerzo')
     expect(r.partes.map((p) => p.alimento?.id)).toEqual([
-      'taco-3', // arroz blanco cocido (no el crudo)
-      expect.stringMatching(/^taco-/),
-      'taco-161', // ensalada de tomate
+      'prep-arroz-pollo', // "arroz con pollo" es un plato, no se separa
+      'prep-ensalada-verde', // lechuga y tomate (no solo tomate)
     ])
-    // El pollo se busca cocido/asado, no crudo.
-    expect(r.partes[1].alimento?.alias[0]).not.toMatch(/crud/i)
+  })
+
+  it('"arroz con huevo" sí se separa (no es un plato de la base)', () => {
+    const r = interpretarTexto('arroz con huevo', buscar)
+    expect(r.partes.map((p) => p.alimento?.id)).toEqual(['taco-3', expect.stringMatching(/^taco-4[89]/)])
+  })
+
+  it('"una arepa con queso" es una arepa con queso, no arepa + queso', () => {
+    const r = interpretarTexto('un plato de arroz con fríjol y una arepa con queso', buscar)
+    expect(r.partes.map((p) => p.alimento?.id)).toEqual(['taco-3', 'taco-561', 'prep-arepa-queso'])
+    expect(r.partes[2].gramos).toBe(120)
   })
 
   it('el poke: "me comí un bowl de quinoa con pollo teriyaki, rúcula y piña"', () => {
@@ -140,7 +148,7 @@ describe('registrar por texto', () => {
     expect(r.partes).toHaveLength(3)
     expect(r.partes[0].alimento?.id).toBe('taco-3')
     expect(r.partes[0].gramos).toBe(75)
-    expect(r.partes[1].alimento?.id).toBe('taco-161')
+    expect(r.partes[1].alimento?.id).toBe('prep-ensalada-verde')
     expect(r.partes[1].gramos).toBe(100)
     expect(r.partes[1].seguro).toBe(true)
     expect(r.partes[2].alimento?.alias[0]).toMatch(/cerdo/i) // cerdo, no res

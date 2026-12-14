@@ -1,3 +1,4 @@
+import { porcionEnPlato } from '../datos/porciones-caseras'
 import type { Alimento, MomentoComida } from './tipos'
 import { normalizar } from './texto'
 
@@ -78,6 +79,41 @@ function buscarConRespaldo(nombre: string, buscar: (q: string, limite?: number) 
 
 const singular = (p: string) => p.replace(/(es|s)$/, '')
 
+/** Quita la cantidad del comienzo: "una arepa con queso" → "arepa con queso". */
+function sinCantidad(x: string) {
+  return x
+    .trim()
+    .replace(/^(\d+(?:[.,]\d+)?\s*\S*|un|una|uno|dos|tres|cuatro|cinco|media|medio)\s+/, '')
+    .replace(/^(plato|porcion|bowl|prato)\s+(de\s+)?/, '')
+    .trim()
+}
+
+/**
+ * Junta los pedazos que forman el nombre de un plato ("arepa" + "con" + "queso" → "arepa con queso")
+ * para que no se separen en dos alimentos. Solo si ese nombre existe tal cual en la base.
+ * Recibe el texto partido con los separadores incluidos: ["una arepa ", "con", " queso", ",", …].
+ */
+function unirPlatos(piezas: string[], buscar: (q: string, limite?: number) => Alimento[]): string[] {
+  const esNombre = (x: string) => {
+    const q = normalizar(sinCantidad(x))
+    return q.length > 0 && buscar(q, 5).some((a) => [...a.alias, a.nombre].some((n) => normalizar(n) === q))
+  }
+  const trozos: string[] = []
+  let actual = piezas[0] ?? ''
+  for (let i = 1; i < piezas.length; i += 2) {
+    const sep = piezas[i]
+    const siguiente = piezas[i + 1] ?? ''
+    const junto = `${actual} ${sep} ${siguiente}`
+    if (/^(con|y|e)$/.test(sep) && esNombre(junto)) actual = junto
+    else {
+      trozos.push(actual)
+      actual = siguiente
+    }
+  }
+  trozos.push(actual)
+  return trozos
+}
+
 /** Unidades caseras conocidas (para "taza de arroz" sin número delante). */
 const UNIDADES = new Set(['taza', 'cucharada', 'cucharadita', 'tajada', 'vaso', 'scoop', 'pote', 'lata', 'porcion', 'pedazo', 'trozo', 'presa', 'filete', 'plato', 'bowl', 'copo', 'colher', 'fatia', 'xicara'])
 
@@ -146,10 +182,13 @@ export function interpretarTexto(texto: string, buscar: (q: string, limite?: num
 
   t = t.replace(RELLENO, ' ')
 
-  const trozos = t
-    .split(/,|\+|\by\b|\bcon\b|\be\b/)
+  const trozos = unirPlatos(t.split(/(,|\+|\by\b|\bcon\b|\be\b)/), buscar)
     .map((x) => x.replace(/\s+/g, ' ').trim())
     .filter((x) => x.length > 1)
+
+  // "Un plato de arroz con fríjol y remolacha": todo va en el mismo plato,
+  // así que cada cosa sin cantidad toma su porción de plato (no 100 g de cada una).
+  const enPlato = /\b(plato|bowl|prato)\s+(de|con|com)\b/.test(t)
 
   const partes: ParteInterpretada[] = trozos.map((trozoOriginal) => {
     // Medidas con la mano: "del tamaño de mi mano", "un puño de", "un puñado", "un pulgar".
@@ -210,7 +249,9 @@ export function interpretarTexto(texto: string, buscar: (q: string, limite?: num
     const { candidatos, aproximado } = nombre
       ? buscarConRespaldo(nombre, buscar)
       : { candidatos: [] as Alimento[], aproximado: false }
-    const conUnidad = unidad && GRAMOS[unidad] === undefined ? candidatos.find((a) => porcionDeUnidad(a, unidad as string)) : undefined
+    // "Plato" no elige alimento: "un plato de arroz" es arroz, no el primer plato preparado con arroz.
+    const eligeUnidad = unidad && GRAMOS[unidad] === undefined && !/^(plato|bowl|prato)$/.test(unidad)
+    const conUnidad = eligeUnidad ? candidatos.find((a) => porcionDeUnidad(a, unidad as string)) : undefined
     const alimento = conUnidad ?? candidatos[0] ?? null
 
     // Plural sin número ("huevos revueltos", "chorizos"): se suponen 2 y se marca para revisar.
@@ -238,6 +279,10 @@ export function interpretarTexto(texto: string, buscar: (q: string, limite?: num
           const fraccion = p.nombre.startsWith('½') ? 0.5 : p.nombre.startsWith('¼') ? 0.25 : 1
           gramos = (cantidad * p.gramos) / fraccion
           seguro = true
+        } else if (/^(plato|bowl|prato)$/.test(unidad) && porcionEnPlato(alimento)) {
+          // "Un plato de arroz" y el arroz no tiene porción "plato": su porción de plato.
+          gramos = cantidad * porcionEnPlato(alimento)!.gramos
+          seguro = true
         } else if (GENERICAS.has(singular(normalizar(unidad)))) {
           // "2 pedazos de…" y el alimento no tiene porción "pedazo": se estima con su
           // primera porción, o 100 g por pedazo, y se marca para revisar.
@@ -245,7 +290,7 @@ export function interpretarTexto(texto: string, buscar: (q: string, limite?: num
           gramos = cantidad * (p0 ? p0.gramos : 100)
         }
       } else if (alimento.porciones[0]) {
-        const p = alimento.porciones[0]
+        const p = enPlato && !pluralSupuesto ? porcionEnPlato(alimento)! : alimento.porciones[0]
         const fraccion = p.nombre.startsWith('½') ? 0.5 : p.nombre.startsWith('¼') ? 0.25 : 1
         gramos = (cantidad * p.gramos) / fraccion
         seguro = true

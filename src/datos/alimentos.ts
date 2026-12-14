@@ -4,6 +4,7 @@ import usda from './alimentos-usda.json'
 import { ALIAS_ES } from './alias-es'
 import { EXTRAS_USDA, TACO_REEMPLAZADOS } from './extras-usda'
 import { LIQUIDOS, PORCIONES } from './porciones'
+import { completarPorciones } from './porciones-caseras'
 import { ARMADOS, PREPARADOS } from './preparados'
 
 interface Fila {
@@ -56,7 +57,7 @@ function conPreparado(a: Alimento): Alimento {
   }
 }
 
-const TABLAS = [...ALIMENTOS_TACO, ...ALIMENTOS_USDA].map(conPreparado)
+const TABLAS = [...ALIMENTOS_TACO, ...ALIMENTOS_USDA].map(conPreparado).map(completarPorciones)
 const POR_ID = new Map(TABLAS.map((a) => [a.id, a]))
 
 /** Calcula los nutrientes (por 100 g) de una comida armada a partir de sus ingredientes. */

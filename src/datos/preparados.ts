@@ -29,8 +29,8 @@ const C = (c: number, p = 0, v = 0): Partes => ({ carbohidrato: c, proteina: p, 
 export const PREPARADOS: Record<string, Preparado> = {
   // ——— Platos brasileños (TACO) ———
   'taco-525': { alias: ['Acarajé'], porciones: [u('1 acarajé', 100)], partes: C(0.2, 0.5) },
-  'taco-526': { alias: ['Arroz carreteiro (arroz con carne seca)', 'arroz con carne'], porciones: [u('1 plato', 250)], partes: C(0.7, 0.25) },
-  'taco-527': { alias: ['Baião de dois (arroz con fríjol)', 'baiao de dois', 'arroz con frijol'], porciones: [u('1 plato', 250)], partes: C(0.5, 0.4) },
+  'taco-526': { alias: ['Arroz carreteiro (arroz con carne seca)'], porciones: [u('1 plato', 250)], partes: C(0.7, 0.25) },
+  'taco-527': { alias: ['Baião de dois (arroz con fríjol)', 'baiao de dois'], porciones: [u('1 plato', 250)], partes: C(0.5, 0.4) },
   'taco-528': { alias: ['Barreado (carne guisada)'], porciones: [u('1 porción', 150)], partes: C(0, 0.9) },
   'taco-529': { alias: ['Bistec a caballo (con huevo)', 'bife a cavalo', 'carne con huevo'], porciones: [u('1 porción', 200)], partes: C(0, 0.9) },
   'taco-530': { alias: ['Bolitas de arroz', 'bolinho de arroz'], porciones: [u('1 bolita', 30)], partes: C(0.8, 0.1) },
@@ -45,7 +45,7 @@ export const PREPARADOS: Record<string, Preparado> = {
   'taco-539': { porciones: [u('1 porción', 150), u('1 cucharada', 25)], partes: C(0.3, 0.5) },
   'taco-540': { alias: ['Feijoada'], porciones: [u('1 cucharón', 150), u('1 plato', 300)], partes: C(0, 0.7) },
   'taco-541': { alias: ['Pollo con cúrcuma', 'frango com açafrão'], porciones: [u('1 presa', 120)], partes: C(0, 0.9) },
-  'taco-542': { alias: ['Pasta a la boloñesa', 'espagueti a la boloñesa', 'macarrão à bolonhesa', 'pasta con carne'], porciones: [u('1 plato', 250)], partes: C(0.6, 0.3) },
+  'taco-542': { alias: ['Pasta a la boloñesa', 'espagueti a la boloñesa', 'macarrão à bolonhesa'], porciones: [u('1 plato', 250)], partes: C(0.6, 0.3) },
   'taco-543': { alias: ['Maniçoba'], porciones: [u('1 plato', 250)], partes: C(0, 0.5, 0.4) },
   'taco-544': { alias: ['Puré de ahuyama (quibebe)', 'quibebe', 'puré de calabaza'], porciones: [u('1 porción', 120)], partes: C(0, 0, 0.9) },
   'taco-545': { alias: ['Ensalada rusa (con mayonesa)', 'salada de maionese', 'ensalada de papa'], porciones: [u('1 porción', 100)], partes: C(0.5, 0, 0.3) },
@@ -187,7 +187,7 @@ export const ARMADOS: Armado[] = [
   },
   {
     id: 'prep-calentado',
-    alias: ['Calentado (arroz con fríjol)', 'calentado', 'calentao', 'arroz con fríjoles'],
+    alias: ['Calentado (arroz con fríjol)', 'calentado', 'calentao'],
     porciones: [u('1 plato', 250), u('1 porción', 150)],
     partes: C(0.5, 0.45),
     ingredientes: [['taco-3', 110], ['taco-561', 100], ['taco-107', 10], ['taco-272', 5]],
@@ -232,6 +232,13 @@ export const ARMADOS: Armado[] = [
     porciones: [u('1 porción (2 huevos)', 155)],
     partes: C(0, 0.65, 0.3),
     ingredientes: [['taco-489', 100], ['taco-157', 30], ['taco-107', 20], ['taco-272', 5]],
+  },
+  {
+    id: 'prep-ensalada-verde',
+    alias: ['Ensalada (lechuga y tomate)', 'ensalada', 'ensalada verde', 'ensalada de la casa', 'salada', 'ensalada de lechuga y tomate'],
+    porciones: [u('1 porción', 100), u('1 plato', 200)],
+    partes: C(0, 0, 1),
+    ingredientes: [['taco-79', 40], ['taco-157', 50], ['taco-107', 10], ['taco-272', 3]],
   },
   {
     id: 'prep-sopa-verduras',
