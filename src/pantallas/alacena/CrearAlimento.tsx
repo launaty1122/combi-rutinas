@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { Icono } from '../../componentes/Icono'
+import { nombreVisible } from '../../datos/alimentos'
 import { CATEGORIAS } from '../../datos/categorias'
+import { useCatalogo } from '../../datos/catalogo'
+import { buscarParecidos } from '../../logica/buscar'
 import { guardarAlimentoPersonal } from '../../db/alimentos'
 import { nuevoId } from '../../db/db'
-import { crearAlimentoPersonal, leerNumero } from '../../logica/personales'
+import { crearAlimentoPersonal, leerNumero, valoresDe } from '../../logica/personales'
 import { LeerTablaFoto } from './LeerTablaFoto'
-import type { Alimento, CategoriaAlimento, Nutriente } from '../../logica/tipos'
+import type { Alimento, CategoriaAlimento, Nutriente, Partes, Porcion } from '../../logica/tipos'
 import { BOTON_PRINCIPAL } from '../../componentes/estilos'
 
 const CAMPOS: { k: Nutriente; nombre: string; unidad: string; principal?: boolean }[] = [
@@ -26,6 +29,7 @@ const CAMPOS: { k: Nutriente; nombre: string; unidad: string; principal?: boolea
 /**
  * Crear un alimento propio copiando la tabla nutricional del empaque.
  * En Brasil la tabla trae "por porción" y "por 100 g": se puede usar cualquiera.
+ * Si no hay empaque (algo casero o de la calle), se copian los valores de un alimento parecido.
  */
 export function CrearAlimento({
   nombreInicial = '',
@@ -47,19 +51,35 @@ export function CrearAlimento({
   const [gramosPorcion, setGramosPorcion] = useState(base0?.porciones[0] ? String(base0.porciones[0].gramos) : '')
   const [nombrePorcion, setNombrePorcion] = useState(base0?.porciones[0]?.nombre ?? '')
   const [liquido, setLiquido] = useState(!!inicial?.liquido)
-  const [valores, setValores] = useState<Partial<Record<Nutriente, string>>>(() =>
-    base0 ? Object.fromEntries(CAMPOS.map((c) => [c.k, base0.n[c.k] === null ? '' : String(base0.n[c.k])])) : {},
-  )
+  // Se guardan todos los nutrientes, también los que no se ven en el formulario.
+  const [valores, setValores] = useState<Partial<Record<Nutriente, string>>>(() => (base0 ? valoresDe(base0) : {}))
   const [verMas, setVerMas] = useState(false)
+  // Lo que el formulario no muestra pero no se debe perder al guardar.
+  const [porcionesExtra, setPorcionesExtra] = useState<Porcion[]>(inicial?.porciones.slice(1) ?? [])
+  const [partes, setPartes] = useState<Partes | undefined>(inicial?.partes)
+  const [copiadoDe, setCopiadoDe] = useState<Alimento | null>(null)
+
+  function copiar(a: Alimento) {
+    setCopiadoDe(a)
+    setValores(valoresDe(a))
+    setBase('100')
+    setCategoria(a.categoria)
+    setLiquido(!!a.liquido)
+    setPartes(a.partes)
+    setNombrePorcion(a.porciones[0]?.nombre ?? '')
+    setGramosPorcion(a.porciones[0] ? String(a.porciones[0].gramos) : '')
+    setPorcionesExtra(a.porciones.slice(1))
+  }
 
   const gPorcion = leerNumero(gramosPorcion) ?? 0
   const gramosBase = base === '100' ? 100 : gPorcion
   const valido = nombre.trim() !== '' && gramosBase > 0 && CAMPOS.some((c) => leerNumero(valores[c.k]) !== null)
 
   async function guardar() {
-    const porciones = nombrePorcion.trim() && gPorcion > 0 ? [{ nombre: nombrePorcion.trim(), gramos: gPorcion }] : []
+    const primera = nombrePorcion.trim() && gPorcion > 0 ? [{ nombre: nombrePorcion.trim(), gramos: gPorcion }] : []
+    const porciones = [...primera, ...porcionesExtra.filter((p) => p.nombre !== primera[0]?.nombre)]
     const a = crearAlimentoPersonal(
-      { nombre, categoria, gramosBase, valores, porciones, liquido },
+      { nombre, categoria, gramosBase, valores, porciones, liquido, partes },
       inicial?.id ?? nuevoId('p-'),
     )
     await guardarAlimentoPersonal(a)
@@ -104,6 +124,8 @@ export function CrearAlimento({
         <input type="checkbox" checked={liquido} onChange={(e) => setLiquido(e.target.checked)} className="size-5 accent-finca" />
         Es líquido (se mide en ml)
       </label>
+
+      {!inicial && !plantilla && <CopiarDeParecido copiadoDe={copiadoDe} sugerencia={nombre} alCopiar={copiar} />}
 
       <LeerTablaFoto
         alLeer={(t) => {
@@ -196,5 +218,86 @@ export function CrearAlimento({
         <Icono nombre="check" tam={20} /> Guardar alimento
       </button>
     </form>
+  )
+}
+
+/**
+ * "Parecido a…": para lo que no tiene empaque (la arepa de la esquina, la torta de la abuela).
+ * Busca en la misma base y copia sus valores; después se cambia lo que se sepa distinto.
+ */
+function CopiarDeParecido({ copiadoDe, sugerencia, alCopiar }: { copiadoDe: Alimento | null; sugerencia: string; alCopiar: (a: Alimento) => void }) {
+  const catalogo = useCatalogo()
+  const [abierto, setAbierto] = useState(false)
+  const [q, setQ] = useState('')
+
+  if (copiadoDe && !abierto) {
+    return (
+      <div className="flex items-start gap-3 rounded-[20px] bg-verde-claro px-4 py-3 text-sm text-noche">
+        <p className="min-w-0 flex-1">
+          Copié los valores de <strong>{nombreVisible(copiadoDe)}</strong>. Cambia lo que sepas distinto.
+        </p>
+        <button type="button" onClick={() => setAbierto(true)} className="shrink-0 font-bold underline underline-offset-2">
+          Cambiar
+        </button>
+      </div>
+    )
+  }
+  if (!abierto) {
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          setQ(sugerencia.trim())
+          setAbierto(true)
+        }}
+        className="flex min-h-12 items-center gap-2 rounded-full bg-pista px-5 text-left text-sm font-bold"
+      >
+        <Icono nombre="buscar" tam={18} /> ¿No tiene empaque? Copiar de uno parecido
+      </button>
+    )
+  }
+  // Con pocas coincidencias se suman las de menos palabras ("arepa de la vecina" → "arepa").
+  const exactos = q.trim() ? catalogo.buscar(q, 8) : []
+  const mas = exactos.length < 4 ? (buscarParecidos(catalogo.buscar, q, 8)?.resultados ?? []) : []
+  const resultados = [...new Map([...exactos, ...mas].map((x) => [x.id, x])).values()].slice(0, 8)
+  return (
+    <section className="flex flex-col gap-2 rounded-[22px] bg-tarjeta p-3">
+      <p className="text-sm font-bold">¿A qué se parece?</p>
+      <label className="flex h-12 items-center gap-3 rounded-full bg-pista px-4">
+        <Icono nombre="buscar" className="text-tinta-suave" />
+        <input
+          type="search"
+          autoFocus
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Ej.: arepa, torta, empanada"
+          aria-label="Buscar un alimento parecido"
+          className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-tinta-suave"
+        />
+      </label>
+      {q.trim() !== '' && resultados.length === 0 && <p className="px-1 text-sm text-tinta-suave">No encontré "{q}". Prueba con una palabra.</p>}
+      <ul className="flex flex-col">
+        {resultados.map((a) => (
+          <li key={a.id}>
+            <button
+              type="button"
+              onClick={() => {
+                alCopiar(a)
+                setAbierto(false)
+              }}
+              className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left transition-colors duration-150 active:bg-pista"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold">{nombreVisible(a)}</span>
+                <span className="block truncate text-xs text-tinta-suave">{a.n.kcal === null ? '?' : Math.round(a.n.kcal)} kcal por 100 {a.liquido ? 'ml' : 'g'}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={() => setAbierto(false)} className="h-10 self-start text-sm font-bold text-tinta-suave">
+        Cerrar
+      </button>
+    </section>
   )
 }

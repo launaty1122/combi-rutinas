@@ -127,7 +127,7 @@ export function BuscarAlimento({
           onClick={() => crear(q.trim())}
           className="flex min-h-12 items-center gap-2 rounded-full bg-pista px-5 text-left text-sm font-bold"
         >
-          <Icono nombre="agregar" tam={18} /> ¿No está? Crear "{q.trim()}" con la tabla del empaque
+          <Icono nombre="agregar" tam={18} /> ¿No está? Crear "{q.trim()}" (con el empaque o parecido a otro)
         </button>
       )}
     </div>

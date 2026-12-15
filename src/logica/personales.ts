@@ -1,4 +1,4 @@
-import { NUTRIENTES, type Alimento, type CategoriaAlimento, type Nutriente, type Nutrientes, type Porcion } from './tipos'
+import { NUTRIENTES, type Alimento, type CategoriaAlimento, type Nutriente, type Nutrientes, type Partes, type Porcion } from './tipos'
 
 export interface FormularioAlimento {
   nombre: string
@@ -9,6 +9,8 @@ export interface FormularioAlimento {
   valores: Partial<Record<Nutriente, string>>
   porciones: Porcion[]
   liquido: boolean
+  /** Si se copió de un plato preparado: cuánto de cada parte del plato tiene. */
+  partes?: Partes
 }
 
 /** "12,5" → 12.5; "" → null (sin dato). Nunca convierte un vacío en 0. */
@@ -41,5 +43,11 @@ export function crearAlimentoPersonal(f: FormularioAlimento, id: string): Alimen
     n: aPor100(f.valores, f.gramosBase),
     porciones: f.porciones.filter((p) => p.nombre.trim() && p.gramos > 0),
     liquido: f.liquido || undefined,
+    ...(f.partes ? { partes: f.partes } : {}),
   }
+}
+
+/** Valores de un alimento como texto (por 100 g), para llenar el formulario. Copia todos los nutrientes, no solo los visibles. */
+export function valoresDe(a: Pick<Alimento, 'n'>): Partial<Record<Nutriente, string>> {
+  return Object.fromEntries(NUTRIENTES.map((k) => [k, a.n[k] === null || a.n[k] === undefined ? '' : String(a.n[k])]))
 }
