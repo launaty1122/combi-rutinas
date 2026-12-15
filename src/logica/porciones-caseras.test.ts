@@ -71,3 +71,20 @@ describe('dictar un plato', () => {
     expect(r.partes[0].gramos).toBe(160)
   })
 })
+
+describe('nombres en español', () => {
+  it('todos los alimentos de la base tienen nombre en español', () => {
+    const sinNombre = ALIMENTOS_BASE.filter((a) => a.alias.length === 0).map((a) => `${a.id} ${a.nombre}`)
+    expect(sinNombre).toEqual([])
+  })
+
+  it('las búsquedas comunes dan lo esperado primero', () => {
+    const primero = (q: string) => buscar(q, 1)[0]?.alias[0]
+    expect(primero('pan')).toBe('Pan francés')
+    expect(primero('queso')).toBe('Queso fresco (campesino)')
+    expect(primero('pavo')).toMatch(/^Pavo/)
+    expect(primero('gaseosa')).toBe('Gaseosa de cola')
+    expect(primero('mondongo')).toMatch(/mondongo/i)
+    expect(primero('chontaduro')).toBe('Chontaduro cocido')
+  })
+})
